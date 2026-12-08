@@ -2,89 +2,36 @@ import { supabase } from "./core/supabase.js";
 import { $, esc, reducedMotion, toast, replay } from "./core/dom.js";
 import { units, setUnitValue, ago } from "./core/format.js";
 import { circle, distanceKm } from "./core/geo.js";
-import { H } from "./map/style.js";
 import { map, mapLoaded, empty, phone, collapsed, padding, openedWithView } from "./map/map.js";
-import { PLANE, airlinerSvg, planeImage } from "./features/planes/icons.js";
+import { on } from "./core/bus.js";
+import { airlinerSvg } from "./features/planes/icons.js";
+import { addPlaneLayers } from "./features/planes/layers.js";
+import { aircraft, trails, selectedId, setSelectedId, setWatchTest, requestDraw, drawTrail } from "./features/planes/store.js";
+import { BBOX, HOME, area, lastUpdate, realtimeDown, countryPlanes, applyRows, planesNear, startFromMapView } from "./features/planes/data.js";
 import {
   AIRLINES, QUICK_PICKS, airlineCode, airlineName, typeName,
   realCallsign, titleOf, fmtAlt, summary,
 } from "./features/planes/format.js";
 
-const LIVE_COLUMNS =
-  "icao24,callsign,origin_country,lat,lon,baro_altitude_m,velocity_ms,heading_deg,vertical_rate_ms,on_ground,observed_at,registration,aircraft_type";
 
-const BBOX = [[-76.0, 39.5], [-71.5, 42.5]]; // the recorded area, same box as the ingest function
 
 $("legend").innerHTML = [["#e5e7eb", "In the air"], ["#3b9eff", "On your watchlist"], ["#6b7280", "On the ground"]]
   .map(([fill, label]) => `<span>${airlinerSvg(fill, 18, 0, "#000")}${label}</span>`).join("");
 
 const mapReady = mapLoaded.then(() => {
   if (!openedWithView) setTimeout(() => map.fitBounds(BBOX, { padding: padding(), duration: reducedMotion ? 0 : 3500, essential: true }), 400);
-  for (const [id, scheme] of Object.entries(PLANE.schemes)) {
-    const { image, pixelRatio } = planeImage(scheme);
-    map.addImage(id, image, { pixelRatio });
-  }
-  map.addSource("planes", { type: "geojson", data: empty });
-  map.addSource("trail", { type: "geojson", data: empty });
-  map.addSource("contrails", { type: "geojson", data: empty, lineMetrics: true });
   map.addSource("near", { type: "geojson", data: empty });
 
   map.addLayer({ id: "near-fill", type: "fill", source: "near", paint: { "fill-color": "#3b9eff", "fill-opacity": 0.08 } });
   map.addLayer({ id: "near-line", type: "line", source: "near", paint: { "line-color": "#3b9eff", "line-width": 1.5, "line-dasharray": [2, 2] } });
-  map.addLayer({ id: "trail", type: "line", source: "trail",
-    layout: { "line-cap": "round", "line-join": "round" },
-    paint: { "line-color": "#7cbcff", "line-width": 2.5, "line-opacity": 0.85, "line-dasharray": [0.5, 2] } });
-  // line-gradient can't depend on feature data, hence one layer per colour
-  for (const [id, rgb, watched] of [["contrails", "229, 231, 235", false], ["contrails-watch", "59, 158, 255", true]]) {
-    map.addLayer({ id, type: "line", source: "contrails", filter: ["==", ["get", "watched"], watched],
-      layout: { "line-cap": "round" },
-      paint: {
-        "line-width": ["interpolate", ["linear"], ["zoom"], 3, 2, 8, 4.5],
-        "line-blur": ["interpolate", ["linear"], ["zoom"], 3, 1, 8, 2.5],
-        "line-gradient": ["interpolate", ["linear"], ["line-progress"], 0, `rgba(${rgb}, 0)`, 0.5, `rgba(${rgb}, .35)`, 1, `rgba(${rgb}, .95)`],
-      } });
-  }
-  map.addLayer({ id: "plane-glow", type: "circle", source: "planes", filter: ["!", ["get", "ground"]],
-    paint: {
-      "circle-color": ["case", ["get", "watched"], "#3b9eff", "#2563eb"], "circle-blur": 1, "circle-opacity": 0.35,
-      "circle-radius": ["interpolate", ["linear"], ["zoom"], 2, 4, 8, 12],
-    } });
-  map.addLayer({ id: "selected-ring", type: "circle", source: "planes", filter: ["==", ["get", "selected"], true],
-    paint: { "circle-radius": 20, "circle-color": "#7cbcff", "circle-opacity": 0.1, "circle-stroke-color": "#7cbcff", "circle-stroke-width": 1.5 } });
-  map.addLayer({ id: "planes", type: "symbol", source: "planes",
-    layout: {
-      "icon-image": ["get", "icon"],
-      "icon-size": ["interpolate", ["linear"], ["zoom"],
-        3, ["case", ["get", "selected"], 0.65, ["get", "watched"], 0.5, ["get", "ground"], 0.3, 0.4],
-        6, ["case", ["get", "selected"], 1.15, ["get", "watched"], 1, ["get", "ground"], 0.65, 0.85],
-        10, ["case", ["get", "selected"], 1.4, ["get", "watched"], 1.25, ["get", "ground"], 0.85, 1.1]],
-      "icon-rotate": ["get", "heading"],
-      "icon-rotation-alignment": "map",
-      "icon-allow-overlap": true, "icon-ignore-placement": true,
-      "symbol-sort-key": ["case", ["get", "selected"], 3, ["get", "watched"], 2, ["get", "ground"], 0, 1],
-    } });
-  map.addLayer({ id: "plane-labels", type: "symbol", source: "planes", minzoom: 7.5,
-    layout: {
-      "text-field": ["get", "label"], "text-font": ["Noto Sans Bold"], "text-size": 11,
-      "text-offset": [0, 1.5], "text-anchor": "top", "text-optional": true,
-    },
-    paint: { "text-color": "#e5e7eb", "text-halo-color": H.halo, "text-halo-width": 1.5 } });
+  addPlaneLayers();
 });
 
-const aircraft = new Map();
-const offsets = new Map(); // icao24 -> correction still being blended in
-const trails = new Map();
 let watchRules = [];
 let signedIn = false;
 let userEmail = null;
-let selectedId = null;
-let lastUpdate = null;
-let realtimeDown = false;
-// "home": over New York, from our database with history and live updates.
-// "away": anywhere else, fetched live from the planes-near function.
-// "far": zoomed out too far to pick an area; New York's planes stay up.
-let area = { mode: "home" };
 
+setWatchTest(isWatched);
 function isWatched(a) {
   return watchRules.some((w) =>
     (w.kind === "icao24" && a.icao24 === w.value.toLowerCase()) ||
@@ -185,7 +132,6 @@ function overWatchedCountry(a) {
 // watched country is covered with a grid of those circles, asked one at a
 // time (adsb.fi allows one request a second). Planes found over a watched
 // country are kept on the map alongside whatever area is in view.
-const countryPlanes = new Map(); // icao24 -> { row, at }
 let countryLoopId = 0;
 let countryKey = "";
 const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
@@ -260,118 +206,6 @@ function flyToCountry(name) {
   map.fitBounds([[bbox[0], bbox[1]], [bbox[2], bbox[3]]], { padding: padding(), maxZoom: 7, duration: reducedMotion ? 0 : 1200 });
 }
 
-// Between reports each plane keeps flying along its heading at its last
-// speed (at most 90 s ahead). When a new report lands, the gap between
-// where we drew it and where it really is closes over a second.
-const BLEND_MS = 1000;
-const ease = (t) => 1 - (1 - t) ** 3;
-function predict(a, now = Date.now()) {
-  if (a.on_ground || a.velocity_ms == null || a.heading_deg == null) return [a.lon, a.lat];
-  const dt = Math.min(90, Math.max(0, (now - Date.parse(a.observed_at)) / 1000));
-  const metres = a.velocity_ms * dt;
-  const h = (Number(a.heading_deg) * Math.PI) / 180;
-  return [
-    a.lon + (metres * Math.sin(h)) / (111_320 * Math.cos((a.lat * Math.PI) / 180)),
-    a.lat + (metres * Math.cos(h)) / 111_320,
-  ];
-}
-function positionOf(id) {
-  const a = aircraft.get(id);
-  if (!a) return null;
-  const p = predict(a);
-  const o = offsets.get(id);
-  if (!o) return p;
-  const t = (performance.now() - o.t0) / BLEND_MS;
-  if (t >= 1) { offsets.delete(id); return p; }
-  const k = 1 - ease(t);
-  return [p[0] + o.dx * k, p[1] + o.dy * k];
-}
-
-// Contrails are drawn to a fixed length on screen (longer for faster
-// planes), so they read the same at every zoom level.
-function contrail(a, pos, watched) {
-  const lat = (pos[1] * Math.PI) / 180;
-  const metresPerPx = (40_075_016 * Math.cos(lat)) / (512 * 2 ** map.getZoom());
-  const len = 90 * metresPerPx * Math.min(1.3, Math.max(0.5, (a.velocity_ms ?? 220) / 230));
-  const h = (Number(a.heading_deg) * Math.PI) / 180;
-  const tail = [pos[0] - (len * Math.sin(h)) / (111_320 * Math.cos(lat)), pos[1] - (len * Math.cos(h)) / 111_320];
-  return { type: "Feature", geometry: { type: "LineString", coordinates: [tail, pos] }, properties: { watched } };
-}
-
-function drawPlanes() {
-  const src = map.getSource("planes");
-  if (!src) return;
-  const features = [];
-  const streaks = [];
-  for (const a of aircraft.values()) {
-    const watched = isWatched(a);
-    const pos = positionOf(a.icao24);
-    if (!a.on_ground && a.heading_deg != null) streaks.push(contrail(a, pos, watched));
-    features.push({
-      type: "Feature",
-      geometry: { type: "Point", coordinates: pos },
-      properties: {
-        id: a.icao24,
-        heading: Number(a.heading_deg) || 0,
-        icon: watched ? "plane-watch" : a.on_ground ? "plane-ground" : "plane-air",
-        watched, ground: Boolean(a.on_ground), selected: a.icao24 === selectedId,
-        label: titleOf(a),
-      },
-    });
-  }
-  src.setData({ type: "FeatureCollection", features });
-  map.getSource("contrails")?.setData({ type: "FeatureCollection", features: streaks });
-  drawTrail();
-}
-
-// Redraw a few times a second; more often is wasted on GeoJSON updates,
-// and planes move well under a pixel per frame anyway.
-let dirty = true, lastDraw = 0;
-function requestDraw() { dirty = true; }
-function loop(ts) {
-  const every = reducedMotion ? 2000 : aircraft.size > 300 ? 120 : 60;
-  if (dirty || ts - lastDraw > every) { drawPlanes(); lastDraw = ts; dirty = false; }
-  requestAnimationFrame(loop);
-}
-requestAnimationFrame(loop);
-
-function drawTrail() {
-  const src = map.getSource("trail");
-  if (!src) return;
-  const pts = selectedId ? [...(trails.get(selectedId) ?? [])] : [];
-  const cur = selectedId && positionOf(selectedId);
-  if (cur) { pts.pop(); pts.push(cur); }
-  src.setData(pts.length > 1
-    ? { type: "Feature", geometry: { type: "LineString", coordinates: pts }, properties: {} }
-    : empty);
-}
-
-function upsertAircraft(a) {
-  if (aircraft.get(a.icao24) === a) return; // unchanged row: keep its blend running
-  const before = positionOf(a.icao24);
-  aircraft.set(a.icao24, a);
-  const after = predict(a);
-  const gap = before && Math.abs(before[0] - after[0]) + Math.abs(before[1] - after[1]);
-  if (before && !reducedMotion && gap < 1.5) offsets.set(a.icao24, { dx: before[0] - after[0], dy: before[1] - after[1], t0: performance.now() });
-  else offsets.delete(a.icao24);
-  const to = [a.lon, a.lat];
-
-  const trail = trails.get(a.icao24) ?? [];
-  const last = trail[trail.length - 1];
-  if (!last || last[0] !== to[0] || last[1] !== to[1]) trail.push(to);
-  if (trail.length > 240) trail.shift();
-  trails.set(a.icao24, trail);
-  requestDraw();
-}
-
-function removeAircraft(icao24) {
-  aircraft.delete(icao24);
-  offsets.delete(icao24);
-  trails.delete(icao24);
-  if (icao24 === selectedId) select(null);
-  requestDraw();
-}
-
 let renderQueued = false;
 function scheduleRender() {
   if (renderQueued) return;
@@ -386,6 +220,8 @@ function scheduleRender() {
     requestDraw();
   });
 }
+on("changed", scheduleRender);
+on("deselect", () => select(null));
 
 const tip = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 14, className: "plane-tip" });
 mapReady.then(() => {
@@ -397,9 +233,7 @@ mapReady.then(() => {
       .setHTML(`${esc(titleOf(a))}<span>${esc(fmtAlt(a))}</span>`).addTo(map);
   });
   map.on("mouseleave", "planes", () => { map.getCanvas().style.cursor = ""; tip.remove(); });
-  // the page may open somewhere else (a shared link), not just over New York
-  const start = areaFromMap();
-  if (start.mode !== "home") { area = start; loadLive(); scheduleRender(); }
+  startFromMapView();
   map.on("click", (e) => {
     const box = [[e.point.x - 8, e.point.y - 8], [e.point.x + 8, e.point.y + 8]];
     const hit = map.queryRenderedFeatures(box, { layers: ["planes"] })[0];
@@ -477,7 +311,7 @@ function renderFlights() {
 $("q").addEventListener("input", renderFlights);
 
 async function select(icao24, fly = false) {
-  selectedId = icao24;
+  setSelectedId(icao24);
   tip.remove();
   renderDetail();
   renderFlights();
@@ -595,90 +429,6 @@ function setCollapsed(on) {
 $("grab").onclick = () => setCollapsed(!collapsed());
 $("collapse").onclick = () => setCollapsed(!collapsed());
 try { if (!phone && localStorage.getItem("panel-collapsed")) setCollapsed(true); } catch { /* private mode */ }
-
-// Replaces the area's planes wholesale, so planes that left (and deletes
-// missed while the tab slept) disappear too.
-let areaRows = [];
-function showOnly(rows) {
-  areaRows = rows;
-  lastUpdate = new Date();
-  applyRows();
-}
-// what's on the map = the area in view + planes over watched countries
-function applyRows() {
-  const rows = new Map(areaRows.map((a) => [a.icao24, a]));
-  for (const [icao24, { row }] of countryPlanes) if (!rows.has(icao24)) rows.set(icao24, row);
-  for (const icao24 of [...aircraft.keys()]) if (!rows.has(icao24)) removeAircraft(icao24);
-  rows.forEach(upsertAircraft);
-  scheduleRender();
-}
-
-async function loadLive() {
-  if (area.mode === "away") return loadAway();
-  const { data, error } = await supabase.from("live_aircraft").select(LIVE_COLUMNS);
-  if (error) { toast(`Couldn't load flights: ${error.message}`, "error"); return; }
-  showOnly(data);
-}
-
-async function planesNear(lat, lon) {
-  // the function snaps to a 1° grid anyway
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/planes-near?lat=${Math.round(lat)}&lon=${Math.round(lon)}`);
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`);
-  return Array.isArray(body.planes) ? body.planes : [];
-}
-
-async function loadAway() {
-  const { lat, lon } = area;
-  try {
-    const planes = await planesNear(lat, lon);
-    if (area.mode === "away" && area.lat === lat && area.lon === lon) showOnly(planes);
-  } catch (err) {
-    toast(`Couldn't load planes here: ${err.message}`, "error");
-  }
-}
-
-const HOME = { lamin: 38.8, lomin: -77.0, lamax: 43.2, lomax: -70.5 }; // the recorded box plus a margin
-function areaFromMap() {
-  const c = map.getCenter();
-  if (map.getZoom() < 5) return { mode: "far" };
-  if (c.lat >= HOME.lamin && c.lat <= HOME.lamax && c.lng >= HOME.lomin && c.lng <= HOME.lomax) return { mode: "home" };
-  return { mode: "away", lat: Math.round(c.lat), lon: Math.round(c.lng) }; // same 1° grid as the function
-}
-let moveTimer = null;
-map.on("moveend", () => {
-  clearTimeout(moveTimer);
-  moveTimer = setTimeout(() => {
-    const next = areaFromMap();
-    const wasAway = area.mode === "away";
-    const changed = next.mode !== area.mode || next.lat !== area.lat || next.lon !== area.lon;
-    if (!changed) return;
-    if (next.mode === "far" && !wasAway) { area = next; scheduleRender(); return; }
-    area = next;
-    if (selectedId && next.mode !== "away") select(null);
-    loadLive();
-  }, 400);
-});
-setInterval(() => { if (area.mode === "away" && !document.hidden) loadAway(); }, 20_000);
-
-loadLive();
-// The ingest function broadcasts one "update" per run; we then reload the
-// live table in a single request.
-// Reloads are throttled to one per 15 s.
-let lastBroadcastLoad = 0;
-supabase
-  .channel("live", { config: { private: true } })
-  .on("broadcast", { event: "update" }, () => {
-    if (area.mode === "away" || Date.now() - lastBroadcastLoad < 15_000) return;
-    lastBroadcastLoad = Date.now();
-    loadLive();
-  })
-  .subscribe((status) => {
-    if (status === "SUBSCRIBED") { realtimeDown = false; loadLive(); }
-    if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") { realtimeDown = true; scheduleRender(); }
-  });
-// if realtime can't connect, fall back to plain polling
-setInterval(() => { if (realtimeDown) loadLive(); }, 60_000);
 
 function renderFoot() {
   const foot = $("foot");
