@@ -1,0 +1,128 @@
+:root {
+  --hud: #3b9eff;
+  --hud-line: rgba(59, 158, 255, .28);
+  --hud-faint: rgba(59, 158, 255, .07);
+  --text: #e5e7eb;
+  --text-2: #a1a7b0;
+  --text-3: #6b7280;
+  --line: rgba(229, 231, 235, .12);
+  --surface: rgba(255, 255, 255, .04);
+  --surface-2: rgba(255, 255, 255, .08);
+  --danger: #e08b7a;
+  --mono: "Share Tech Mono", ui-monospace, monospace;
+  --spring: cubic-bezier(.34, 1.56, .64, 1);
+  --out: cubic-bezier(.22, 1, .36, 1);
+  --cut: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  --cut-sm: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
+  --brackets:
+    linear-gradient(var(--hud), var(--hud)) 0 0 / 10px 1.5px, linear-gradient(var(--hud), var(--hud)) 0 0 / 1.5px 10px,
+    linear-gradient(var(--hud), var(--hud)) 100% 0 / 10px 1.5px, linear-gradient(var(--hud), var(--hud)) 100% 0 / 1.5px 10px,
+    linear-gradient(var(--hud), var(--hud)) 0 100% / 10px 1.5px, linear-gradient(var(--hud), var(--hud)) 0 100% / 1.5px 10px,
+    linear-gradient(var(--hud), var(--hud)) 100% 100% / 10px 1.5px, linear-gradient(var(--hud), var(--hud)) 100% 100% / 1.5px 10px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: #000; color: var(--text);
+  font: 500 15px/1.5 Rajdhani, system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--hud); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* spaced-out caps for labels and controls */
+.tab, .btn, label.field, .stat span, .pop-label, .facts dt, .rule .kind, .legend, .segmented label, .chip, .hint, .live, .foot, .badge {
+  font-family: Rajdhani, sans-serif; text-transform: uppercase; letter-spacing: .12em;
+}
+.item .meta, .facts dd, #radius-out { font-family: var(--mono); letter-spacing: -.02em; }
+
+/* corner brackets on readouts */
+.stat::before, .detail .card::before, .legend::before, .empty::before {
+  content: ""; position: absolute; inset: -1px; pointer-events: none; background: var(--brackets); background-repeat: no-repeat;
+}
+
+/* shared motion */
+.enter-right { animation: slide-in-right 340ms var(--out) both; }
+.enter-left { animation: slide-in-left 340ms var(--out) both; }
+@keyframes slide-in-right { from { opacity: 0; transform: translateX(18px); } }
+@keyframes slide-in-left { from { opacity: 0; transform: translateX(-18px); } }
+.stagger .list > li, #city-results li, .city-chips .chip { animation: item-in 380ms var(--out) both; }
+@keyframes item-in { from { opacity: 0; transform: translateY(8px); } }
+.stagger .list > li:nth-child(2), #city-results li:nth-child(2), .city-chips .chip:nth-child(2) { animation-delay: 30ms; }
+.stagger .list > li:nth-child(3), #city-results li:nth-child(3), .city-chips .chip:nth-child(3) { animation-delay: 60ms; }
+.stagger .list > li:nth-child(4), #city-results li:nth-child(4), .city-chips .chip:nth-child(4) { animation-delay: 90ms; }
+.stagger .list > li:nth-child(5), #city-results li:nth-child(5), .city-chips .chip:nth-child(5) { animation-delay: 120ms; }
+.stagger .list > li:nth-child(6), #city-results li:nth-child(6), .city-chips .chip:nth-child(6) { animation-delay: 150ms; }
+.stagger .list > li:nth-child(7), #city-results li:nth-child(7), .city-chips .chip:nth-child(7) { animation-delay: 180ms; }
+.stagger .list > li:nth-child(8), #city-results li:nth-child(8), .city-chips .chip:nth-child(8) { animation-delay: 210ms; }
+.stagger .list > li:nth-child(9), #city-results li:nth-child(9), .city-chips .chip:nth-child(9) { animation-delay: 240ms; }
+.stagger .list > li:nth-child(10), #city-results li:nth-child(10), .city-chips .chip:nth-child(10) { animation-delay: 270ms; }
+.spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(59, 158, 255, .25); border-top-color: var(--hud); animation: spin 700ms linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.fade-in { animation: fade-in 420ms var(--out) both; }
+@keyframes fade-in { from { opacity: 0; transform: translateY(6px); } }
+
+/* form controls */
+.field { display: block; font-size: 12px; font-weight: 500; color: var(--text-2); margin-bottom: 8px; }
+.input {
+  width: 100%; padding: 10px 12px; color: var(--text);
+  border: 1px solid var(--hud-line); background: rgba(59, 158, 255, .03); clip-path: var(--cut);
+  transition: border-color 150ms ease;
+}
+.input:hover { border-color: rgba(59, 158, 255, .5); }
+.input:focus-visible { outline: none; border-color: var(--hud); box-shadow: inset 0 0 12px rgba(59, 158, 255, .12); }
+.input::placeholder { color: var(--text-3); }
+.search { position: relative; margin-bottom: 10px; }
+.search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-3); pointer-events: none; }
+.search .input { padding-left: 36px; }
+.help { margin: 0 0 14px; font-size: 12px; color: var(--text-3); }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 10px 18px; border: 0; cursor: pointer; white-space: nowrap; clip-path: var(--cut);
+  background: var(--hud); color: #000; font-size: 14px; font-weight: 700;
+  transition: transform 260ms var(--spring), box-shadow 260ms var(--out), opacity 200ms ease, background-color 200ms ease, color 200ms ease;
+}
+.btn:hover { background: #7cbcff; transform: translateY(-1px); box-shadow: 0 0 18px rgba(59, 158, 255, .45); }
+.btn:active { transform: scale(.97); transition-duration: 90ms; }
+.btn:disabled { opacity: .45; cursor: default; transform: none; }
+.btn.secondary { background: rgba(59, 158, 255, .1); color: var(--hud); box-shadow: inset 0 0 0 1px var(--hud-line); }
+.btn.secondary:hover { background: rgba(59, 158, 255, .18); color: #fff; }
+.btn.link { background: none; padding: 0; color: var(--hud); font-weight: 600; clip-path: none; }
+.btn.link:hover, .btn.link:active { transform: none; box-shadow: none; background: none; text-decoration: underline; }
+.btn.block { width: 100%; }
+
+.segmented {
+  position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 3px; margin: 0 0 12px;
+  border: 1px solid var(--hud-line); background: rgba(59, 158, 255, .04); clip-path: var(--cut);
+}
+.seg-thumb {
+  position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 12px) / 3);
+  background: rgba(59, 158, 255, .16); box-shadow: inset 0 -2px 0 var(--hud); clip-path: var(--cut-sm);
+  transform: translateX(calc(var(--seg-i, 0) * (100% + 3px)));
+  transition: transform 340ms var(--out); will-change: transform;
+}
+.segmented input { position: absolute; opacity: 0; pointer-events: none; }
+.segmented label { position: relative; text-align: center; padding: 7px 4px; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text-2); transition: color 280ms ease; }
+.segmented input:not(:checked) + label:hover { color: var(--text); }
+.segmented input:checked + label { color: #fff; }
+.segmented input:focus-visible + label { outline: 2px solid var(--hud); outline-offset: 1px; }
+
+.chip {
+  border: 1px solid var(--hud-line); background: none; padding: 5px 11px; clip-path: var(--cut-sm);
+  font-size: 12px; font-weight: 600; color: var(--text-2); cursor: pointer;
+  transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease, transform 260ms var(--spring);
+}
+.chip:hover { background: rgba(59, 158, 255, .1); border-color: rgba(59, 158, 255, .45); color: #fff; transform: translateY(-1px); }
+.chip:active { transform: scale(.96); }
+
+h2 { margin: 28px 0 10px; font: 700 12px Orbitron, sans-serif; text-transform: uppercase; letter-spacing: .18em; color: var(--hud); }
+h2:first-child { margin-top: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .spinner { animation: spin 1.4s linear infinite !important; } /* a loader still has to look busy */
+}

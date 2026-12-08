@@ -1,0 +1,41 @@
+#map { position: fixed; inset: 0; background: radial-gradient(90% 80% at 58% 45%, #071430 0%, #02040a 55%, #000 100%); }
+
+/* map controls */
+.maplibregl-ctrl-group { background: #000 !important; border: 1px solid rgba(110, 180, 255, .2) !important; border-radius: 0 !important; clip-path: var(--cut); overflow: hidden; }
+.maplibregl-ctrl-group button + button { border-top: 1px solid var(--line) !important; }
+.maplibregl-ctrl-group button .maplibregl-ctrl-icon { filter: invert(93%) sepia(8%) saturate(250%) hue-rotate(30deg); }
+.maplibregl-ctrl-group button:hover { background: var(--surface) !important; }
+.maplibregl-ctrl-attrib { background: #000 !important; color: #aab6cc; font-size: 11px; }
+.maplibregl-ctrl-attrib a { color: var(--text-2) !important; }
+.maplibregl-ctrl-attrib-button { filter: invert(1); }
+.maplibregl-popup.plane-tip .maplibregl-popup-content {
+  background: #000; color: var(--text); padding: 6px 10px; border: 1px solid var(--hud-line); border-radius: 0;
+  font: 600 12px/1.35 var(--mono);
+}
+.maplibregl-popup.plane-tip .maplibregl-popup-content span { display: block; font-weight: 400; color: var(--text-2); }
+.maplibregl-popup.plane-tip .maplibregl-popup-tip { border-top-color: #000; border-bottom-color: #000; }
+
+/* legend, toasts */
+.legend {
+  position: fixed; right: 16px; bottom: 36px; z-index: 1; display: grid; gap: 6px;
+  padding: 10px 14px; background: #000; color: #dbeaff; border: 1px solid var(--hud-line);
+  font-size: 11px; font-weight: 600;
+}
+.legend span { display: flex; align-items: center; gap: 8px; }
+.legend svg { flex: none; }
+
+.toasts { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%); z-index: 3; display: grid; gap: 8px; }
+.toast {
+  padding: 11px 18px; background: #000; border: 1px solid var(--hud-line); color: #eaf3ff; clip-path: var(--cut);
+  font: 600 15px Rajdhani, sans-serif; letter-spacing: .08em; text-transform: uppercase;
+  animation: toast-in 420ms var(--spring) both;
+}
+.toast.error { background: rgba(110, 32, 40, .92); border-color: rgba(255, 140, 140, .35); }
+.toast.leaving { animation: toast-out 260ms ease-in forwards; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(14px) scale(.94); } }
+@keyframes toast-out { to { opacity: 0; transform: translateY(8px) scale(.96); } }
+
+@media (max-width: 720px) {
+  .legend { display: none; }
+  .toasts { bottom: calc(50vh + 12px); }
+}
