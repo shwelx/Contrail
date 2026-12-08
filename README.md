@@ -1,37 +1,35 @@
 # Contrail
 
-Live planes on a 3D globe. Watch real aircraft move across the map. Click a plane to see the airline, aircraft type, where it's registered and what it's doing right now, e.g. "Cruising east at 37,000 ft, 909 km/h". Done mainly just for me to see them.
+Live planes and rocket launches on a 3D globe. Watch real aircraft move across the map. Click a plane to see the airline, aircraft type, where it's registered and what it's doing right now, e.g. "Cruising east at 37,000 ft, 909 km/h". Switch to rockets to see every upcoming launch and where it lifts off. Done mainly just for me to see them.
+
+Live at **[contrail-web.vercel.app](https://contrail-web.vercel.app)**.
 
 ## What it does
 
+There are two pages: a home page that explains the project with live numbers (planes in the air right now, launches this week, a countdown to the next one), and the map at `/app.html`.
+
+Planes:
+
 - Search for a city or just zoom in, and the planes around it show up within seconds.
 - NYC is recorded all the time. There you get each plane's recent path, and the map updates as soon as new data comes in.
-- Sign in with your email (magic link, no password) to keep a watchlist of airlines, specific planes or whole countries. Watched planes are highlighted in blue. Watching a country loads every plane flying over it, wherever the map is pointed.
+- Sign in with your email (magic link, no password) to keep a watchlist of airlines, specific planes or whole countries. Watched planes are drawn in white with a ring around them. Watching a country loads every plane flying over it, wherever the map is pointed.
 - "Near me" lists the closest planes, nearest first.
 - The map position is kept in the URL (`#zoom/lat/lon`), so a view can be bookmarked or shared.
 
+Rockets:
+
+- Upcoming launches worldwide with a live countdown, and the ones that just flew with how they went.
+- Each launch pad is marked on the globe, and the next launch ripples. Click a launch or a pad to fly to it.
+- `app.html?mode=rockets` opens the map straight in rockets mode.
+
+At world view the globe turns slowly on its own and stops as soon as you touch it.
+
 ## Work in progress
 
-I'm still working on this, mainly on simplifying it and adding more features. Maybe I will add:
+I'm still working on this. Maybe I will add:
 
 - Satellites: live positions of the ISS, Starlink and other satellites from public orbit data, including ground tracks and when they pass overhead.
-- Rocket launches: upcoming launches.
-- A simpler interface with fewer controls and a cleaner mobile layout.
-
-## WIP
-
-What it currently looks like:
-
-<table>
-  <tr>
-    <td width="50%"><img src="docs/screenshots/plane-details.jpg" alt="Plane details around Vienna" width="420"><br><sub>Click a plane: airline, aircraft type, registration and what it's doing now.</sub></td>
-    <td width="50%"><img src="docs/screenshots/near-me.jpg" alt="Near me tab over the San Francisco Bay Area" width="420"><br><sub>"Near me" with an adjustable search radius.</sub></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/screenshots/watchlist.jpg" alt="Watchlist country picker" width="420"><br><sub>Watchlist: add airlines, single planes or whole countries.</sub></td>
-    <td width="50%"><img src="docs/screenshots/country-watch.jpg" alt="Watching Singapore, planes over it highlighted" width="420"><br><sub>Watching a country highlights every plane over it in blue.</sub></td>
-  </tr>
-</table>
+- A cleaner mobile layout.
 
 ## How it works
 
@@ -47,13 +45,17 @@ The frontend talking to a Supabase backend:
 
 Only one area is recorded because the whole world is 10,000+ planes a minute, which would blow past the free Supabase database and the data sources' rate limits.
 
+Rocket launches come straight from [Launch Library 2](https://thespacedevs.com/llapi) in the browser, with no backend. Its free tier is rate-limited, so results are cached in the browser for 15 minutes and shared between the home page and the map.
+
 ## Stack
 
 - [Supabase](https://supabase.com): Postgres + PostGIS, Edge Functions (Deno), Realtime, Auth, pg_cron, pg_net, Vault
-- [MapLibre GL](https://maplibre.org) for the globe, with tiles from [OpenFreeMap](https://openfreemap.org) and terrain from AWS
+- Plain HTML, CSS and JavaScript modules: no framework, no build step
+- [MapLibre GL](https://maplibre.org) for the globe, with tiles from [OpenFreeMap](https://openfreemap.org)
 - [Photon](https://photon.komoot.io) for city search
 - [Natural Earth](https://www.naturalearthdata.com) country outlines (world-atlas, via jsDelivr)
-- Flight data from adsb.fi, adsb.lol and OpenSky
+- Flight data from adsb.fi, adsb.lol and OpenSky; launches from Launch Library 2 by The Space Devs
+- Hosted on [Vercel](https://vercel.com)
 - pgTAP and Deno tests
 
 ## Running it locally
@@ -64,7 +66,7 @@ The frontend is static files:
 python3 -m http.server 5173 -d web
 ```
 
-Then open http://localhost:5173. It uses the Supabase project set at the top of `web/js/core/supabase.js`.
+Then open http://localhost:5173 for the home page, or http://localhost:5173/app.html for the map. It uses the Supabase project set at the top of `web/js/core/supabase.js`.
 
 ## Setting up your own backend
 
@@ -96,8 +98,8 @@ Then fill in your project URL and the cron secret in `supabase/setup/schedule.sq
 
 For the frontend:
 
-1. Put your project URL and publishable (anon) key at the top of `web/js/core/supabase.js`, and add the project URL to `connect-src` in the Content Security Policy in `web/index.html`.
-2. In the Supabase dashboard, add `http://localhost:5173` under Authentication > URL Configuration > Redirect URLs so sign-in links come back to the app.
+1. Put your project URL and publishable (anon) key at the top of `web/js/core/supabase.js`, and add the project URL to `connect-src` in the Content Security Policy in both `web/index.html` and `web/app.html`.
+2. In the Supabase dashboard, add `http://localhost:5173/app.html` (and your live address, if you host it) under Authentication > URL Configuration > Redirect URLs so sign-in links come back to the map.
 
 Optional: OpenSky can add planes the other networks miss. Create an API client on your opensky-network.org account page, then:
 
@@ -106,6 +108,10 @@ supabase secrets set OPENSKY_CLIENT_ID=... OPENSKY_CLIENT_SECRET=...
 ```
 
 The ingest response lists how many planes each source returned, or why it failed.
+
+## Hosting
+
+The site is plain files, so any static host works. On Vercel: import the repo, set the Root Directory to `web`, choose "Other" as the framework and leave the build settings empty. Every push to `main` then deploys automatically. Add the live address to the Supabase redirect URLs as above.
 
 ## Tests
 
@@ -118,4 +124,4 @@ supabase test db
 
 ## Cr.
 
-Flight data from [adsb.fi](https://adsb.fi) and [adsb.lol](https://adsb.lol) (ODbL). Map from [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, [OpenMapTiles](https://openmaptiles.org), tiles by [OpenFreeMap](https://openfreemap.org), terrain by Mapzen.
+Flight data from [adsb.fi](https://adsb.fi) and [adsb.lol](https://adsb.lol) (ODbL). Launch data from [Launch Library 2](https://thespacedevs.com/llapi) by The Space Devs. Map from [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, [OpenMapTiles](https://openmaptiles.org), tiles by [OpenFreeMap](https://openfreemap.org).

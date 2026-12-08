@@ -17,7 +17,7 @@ map.touchZoomRotate.disableRotation();
 map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
 map.addControl(new maplibregl.AttributionControl({
   compact: true,
-  customAttribution: 'Terrain: Mapzen · Flights: <a href="https://adsb.fi">adsb.fi</a>, <a href="https://adsb.lol">adsb.lol</a>',
+  customAttribution: 'Flights: <a href="https://adsb.fi">adsb.fi</a>, <a href="https://adsb.lol">adsb.lol</a>',
 }), "bottom-right");
 
 export const empty = { type: "FeatureCollection", features: [] };
