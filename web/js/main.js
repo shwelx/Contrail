@@ -7,6 +7,7 @@ import { wirePlaneMap, renderFlights, renderStatus } from "./features/planes/ui.
 import "./features/watchlist/ui.js";
 import { addNearLayers } from "./features/near/near.js";
 import { planesMode } from "./features/planes/mode.js";
+import { rocketsMode } from "./features/rockets/mode.js";
 import "./ui/auth.js";
 import "./ui/cities.js";
 
@@ -18,7 +19,11 @@ mapLoaded.then(() => {
 });
 
 registerMode("planes", planesMode);
+registerMode("rockets", rocketsMode);
+// planes starts running as its modules load; switch if rockets was open last time
+const saved = (() => { try { return localStorage.getItem("mode"); } catch { return null; } })();
 setMode("planes");
+if (saved && saved !== "planes") setMode(saved);
 
 renderFlights();
 renderStatus();

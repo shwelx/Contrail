@@ -1,3 +1,5 @@
+import { emit } from "./bus.js";
+
 // Modes (planes now, rockets later) each own their data, map layers and panel parts.
 // Elements marked data-mode="<id>" only show while that mode is on.
 const modes = new Map();
@@ -13,4 +15,5 @@ export function setMode(id) {
   currentMode = id;
   document.querySelectorAll("[data-mode]").forEach((el) => { el.hidden = el.dataset.mode !== id; });
   if (prev) modes.get(id).enter();
+  emit("mode", id);
 }

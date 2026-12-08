@@ -1,6 +1,7 @@
 import { $, replay } from "../core/dom.js";
 import { units, setUnitValue } from "../core/format.js";
-import { emit } from "../core/bus.js";
+import { on, emit } from "../core/bus.js";
+import { setMode } from "../core/modes.js";
 import { collapsed, phone } from "../map/map.js";
 
 const TABS = ["flights", "watch", "near"];
@@ -38,8 +39,10 @@ function setUnits(u) {
 $("units").querySelectorAll("button").forEach((b) => b.onclick = () => setUnits(b.dataset.u));
 setUnits(units);
 
+// collapsed, the panel keeps its header down to the current mode's status line
 function measureCollapsed() {
-  const live = $("live");
+  const live = document.querySelector(".head .live:not([hidden])");
+  if (!live) return;
   $("panel").style.setProperty("--collapsed-h", `${live.offsetTop + live.offsetHeight + 20}px`);
 }
 measureCollapsed();
@@ -55,3 +58,12 @@ export function setCollapsed(on) {
 $("grab").onclick = () => setCollapsed(!collapsed());
 $("collapse").onclick = () => setCollapsed(!collapsed());
 try { if (!phone && localStorage.getItem("panel-collapsed")) setCollapsed(true); } catch { /* private mode */ }
+
+// the planes / rockets switch
+$("modes").querySelectorAll("button").forEach((b) => b.onclick = () => setMode(b.dataset.m));
+on("mode", (id) => {
+  $("modes").dataset.m = id;
+  $("modes").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.m === id)));
+  measureCollapsed();
+  try { localStorage.setItem("mode", id); } catch { /* private mode */ }
+});

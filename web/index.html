@@ -9,7 +9,7 @@
     style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com;
     font-src https://fonts.gstatic.com;
     img-src 'self' data: blob:;
-    connect-src 'self' https://agkrfxqdfviztqulrsnt.supabase.co wss://agkrfxqdfviztqulrsnt.supabase.co https://tiles.openfreemap.org https://s3.amazonaws.com https://photon.komoot.io https://cdn.jsdelivr.net;
+    connect-src 'self' https://agkrfxqdfviztqulrsnt.supabase.co wss://agkrfxqdfviztqulrsnt.supabase.co https://tiles.openfreemap.org https://s3.amazonaws.com https://photon.komoot.io https://cdn.jsdelivr.net https://ll.thespacedevs.com;
     worker-src blob:;
     child-src blob:;
     object-src 'none';
@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="css/panel.css" />
   <link rel="stylesheet" href="css/map.css" />
   <link rel="stylesheet" href="css/cities.css" />
+  <link rel="stylesheet" href="css/rockets.css" />
 </head>
 <body>
   <div id="map" role="application" aria-label="Map of aircraft"></div>
@@ -43,8 +44,15 @@
         </div>
         <button class="collapse" id="collapse" aria-label="Hide the panel" aria-expanded="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
       </div>
+      <div class="modes" id="modes" role="group" aria-label="What to show">
+        <span class="modes-thumb" aria-hidden="true"></span>
+        <button type="button" data-m="planes">Planes</button>
+        <button type="button" data-m="rockets">Rockets</button>
+      </div>
       <div class="live" id="live" data-mode="planes"><span id="live-text">Loading…</span></div>
       <p class="tagline" id="tagline" data-mode="planes">Planes over New York right now, updated every minute.</p>
+      <div class="live" id="rocket-live" data-mode="rockets" hidden><span id="rocket-live-text">Loading…</span></div>
+      <p class="tagline" data-mode="rockets" hidden>Rocket launches worldwide: what's next and what just flew.</p>
       <div class="stats" data-mode="planes">
         <div class="stat"><b class="num" id="stat-air">–</b><span>Flying</span></div>
         <div class="stat"><b class="num" id="stat-ground">–</b><span>Landed</span></div>
@@ -85,6 +93,17 @@
           <button class="btn block" id="near-btn">Use my location</button>
           <h2 id="near-title" hidden>Closest first</h2>
           <ul class="list" id="near-list"></ul>
+        </div>
+      </div>
+
+      <div data-mode="rockets" hidden>
+        <section class="detail" id="rocket-detail" hidden aria-live="polite"></section>
+        <div class="body">
+          <h2>Next launches</h2>
+          <ul class="list" id="rockets-next"></ul>
+          <h2>Recent</h2>
+          <ul class="list" id="rockets-recent"></ul>
+          <p class="help credit">Launch data: <a href="https://thespacedevs.com/llapi" target="_blank" rel="noopener noreferrer">Launch Library 2 by The Space Devs</a></p>
         </div>
       </div>
     </div>
