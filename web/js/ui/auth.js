@@ -84,3 +84,15 @@ supabase.auth.onAuthStateChange((_event, session) => {
   // calling supabase from inside this callback can deadlock, so defer it
   setTimeout(() => onSession(session), 0);
 });
+
+// finish signing in from an email link, if this page was opened by one
+const callback = sessionStorage.getItem("contrail-auth-callback");
+if (callback) {
+  sessionStorage.removeItem("contrail-auth-callback");
+  const p = new URLSearchParams(callback);
+  if (p.get("error_description")) toast(`Sign-in failed: ${p.get("error_description")}`, "error");
+  else if (p.get("access_token") && p.get("refresh_token")) {
+    supabase.auth.setSession({ access_token: p.get("access_token"), refresh_token: p.get("refresh_token") })
+      .then(({ error }) => { if (error) toast(`Sign-in failed: ${error.message}`, "error"); });
+  }
+}
