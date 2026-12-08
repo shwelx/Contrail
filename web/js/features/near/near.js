@@ -13,6 +13,9 @@ export function addNearLayers() {
   map.addLayer({ id: "near-fill", type: "fill", source: "near", paint: { "fill-color": "#3b9eff", "fill-opacity": 0.08 } });
   map.addLayer({ id: "near-line", type: "line", source: "near", paint: { "line-color": "#3b9eff", "line-width": 1.5, "line-dasharray": [2, 2] } });
 }
+export function setNearLayersVisible(on) {
+  for (const id of ["near-fill", "near-line"]) if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
+}
 
 $("radius").oninput = () => { $("radius-out").textContent = `${$("radius").value} km`; };
 const nearLabel = "Use my location";

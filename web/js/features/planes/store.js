@@ -7,6 +7,10 @@ export const aircraft = new Map();
 export const offsets = new Map(); // icao24 -> correction still being blended in
 export const trails = new Map();
 
+// false while another mode is on: no drawing, no loading
+export let active = true;
+export function setActive(on) { active = on; requestDraw(); }
+
 export let selectedId = null;
 export function setSelectedId(id) { selectedId = id; }
 
@@ -85,7 +89,7 @@ let dirty = true, lastDraw = 0;
 export function requestDraw() { dirty = true; }
 function loop(ts) {
   const every = reducedMotion ? 2000 : aircraft.size > 300 ? 120 : 60;
-  if (dirty || ts - lastDraw > every) { drawPlanes(); lastDraw = ts; dirty = false; }
+  if (active && (dirty || ts - lastDraw > every)) { drawPlanes(); lastDraw = ts; dirty = false; }
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);

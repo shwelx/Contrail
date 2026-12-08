@@ -1,7 +1,7 @@
 import { toast, reducedMotion } from "../../core/dom.js";
 import { emit } from "../../core/bus.js";
 import { map, padding } from "../../map/map.js";
-import { setWatchTest } from "../planes/store.js";
+import { setWatchTest, active } from "../planes/store.js";
 import { countryPlanes, applyRows, planesNear } from "../planes/data.js";
 
 export let watchRules = [];
@@ -156,7 +156,7 @@ async function countryLoop(id) {
   while (id === countryLoopId) {
     const passStart = Date.now();
     for (const [lat, lon] of circles) {
-      while (document.hidden && id === countryLoopId) await sleep(2000);
+      while ((document.hidden || !active) && id === countryLoopId) await sleep(2000);
       if (id !== countryLoopId) return;
       try {
         const now = Date.now();

@@ -51,3 +51,8 @@ export function addPlaneLayers() {
     },
     paint: { "text-color": "#e5e7eb", "text-halo-color": H.halo, "text-halo-width": 1.5 } });
 }
+
+const LAYERS = ["trail", "contrails", "contrails-watch", "plane-glow", "selected-ring", "planes", "plane-labels"];
+export function setPlaneLayersVisible(on) {
+  for (const id of LAYERS) if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
+}

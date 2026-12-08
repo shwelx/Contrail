@@ -2,7 +2,7 @@ import { supabase, SUPABASE_URL } from "../../core/supabase.js";
 import { toast } from "../../core/dom.js";
 import { emit } from "../../core/bus.js";
 import { map } from "../../map/map.js";
-import { aircraft, upsertAircraft, removeAircraft, selectedId } from "./store.js";
+import { aircraft, upsertAircraft, removeAircraft, selectedId, active } from "./store.js";
 
 const LIVE_COLUMNS =
   "icao24,callsign,origin_country,lat,lon,baro_altitude_m,velocity_ms,heading_deg,vertical_rate_ms,on_ground,observed_at,registration,aircraft_type";
@@ -72,6 +72,7 @@ let moveTimer = null;
 map.on("moveend", () => {
   clearTimeout(moveTimer);
   moveTimer = setTimeout(() => {
+    if (!active) return;
     const next = areaFromMap();
     const wasAway = area.mode === "away";
     const changed = next.mode !== area.mode || next.lat !== area.lat || next.lon !== area.lon;
@@ -82,7 +83,7 @@ map.on("moveend", () => {
     loadLive();
   }, 400);
 });
-setInterval(() => { if (area.mode === "away" && !document.hidden) loadAway(); }, 20_000);
+setInterval(() => { if (active && area.mode === "away" && !document.hidden) loadAway(); }, 20_000);
 
 loadLive();
 // The ingest function broadcasts one "update" per run; we then reload the
@@ -92,19 +93,26 @@ let lastBroadcastLoad = 0;
 supabase
   .channel("live", { config: { private: true } })
   .on("broadcast", { event: "update" }, () => {
-    if (area.mode === "away" || Date.now() - lastBroadcastLoad < 15_000) return;
+    if (!active || area.mode === "away" || Date.now() - lastBroadcastLoad < 15_000) return;
     lastBroadcastLoad = Date.now();
     loadLive();
   })
   .subscribe((status) => {
-    if (status === "SUBSCRIBED") { realtimeDown = false; loadLive(); }
+    if (status === "SUBSCRIBED") { realtimeDown = false; if (active) loadLive(); }
     if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") { realtimeDown = true; emit("changed"); }
   });
 // if realtime can't connect, fall back to plain polling
-setInterval(() => { if (realtimeDown) loadLive(); }, 60_000);
+setInterval(() => { if (active && realtimeDown) loadLive(); }, 60_000);
 
 // the page may open somewhere else (a shared link), not just over New York
 export function startFromMapView() {
   const start = areaFromMap();
   if (start.mode !== "home") { area = start; loadLive(); emit("changed"); }
+}
+
+// back from another mode: pick up wherever the map is now
+export function resumeData() {
+  const next = areaFromMap();
+  if (next.mode !== "far") area = next;
+  loadLive();
 }
