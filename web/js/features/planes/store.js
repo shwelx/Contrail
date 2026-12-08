@@ -1,6 +1,6 @@
 import { map, empty } from "../../map/map.js";
 import { reducedMotion } from "../../core/dom.js";
-import { emit } from "../../core/bus.js";
+import { on, emit } from "../../core/bus.js";
 import { titleOf } from "./format.js";
 
 export const aircraft = new Map();
@@ -126,3 +126,4 @@ export function removeAircraft(icao24) {
   if (icao24 === selectedId) emit("deselect");
   requestDraw();
 }
+on("render", requestDraw);
