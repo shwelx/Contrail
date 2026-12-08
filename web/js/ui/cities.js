@@ -9,6 +9,7 @@ const POPULAR = [
 let cityResults = [];
 let cityActive = -1;
 let citySearching = false;
+let cityFailed = false;
 let cityAbort = null;
 let cityTimer = null;
 
@@ -48,7 +49,7 @@ function renderCities() {
   list.innerHTML = !typing ? ""
     : cityResults.length
       ? cityResults.map((c, i) => `<li role="option" data-i="${i}" aria-selected="${i === cityActive}"><i class="pin">${PIN}</i><b>${highlight(c.name, q)}</b><span>${esc(c.where)}</span></li>`).join("")
-      : `<li class="muted">${citySearching ? "Searching…" : "No cities found"}</li>`;
+      : `<li class="muted">${citySearching ? "Searching…" : cityFailed ? "Search unavailable, try again" : "No cities found"}</li>`;
   list.querySelectorAll("li[data-i]").forEach((li) => li.onmousedown = (e) => {
     e.preventDefault();
     const c = cityResults[li.dataset.i];
@@ -63,6 +64,7 @@ $("city").addEventListener("input", () => {
   cityAbort?.abort();
   cityResults = [];
   cityActive = -1;
+  cityFailed = false;
   citySearching = q.length >= 2;
   renderCities();
   if (!citySearching) return;
@@ -71,7 +73,10 @@ $("city").addEventListener("input", () => {
   cityTimer = setTimeout(async () => {
     try {
       const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=8&lang=en&osm_tag=place:city&osm_tag=place:town`;
-      const { features } = await (await fetch(url, { signal, referrerPolicy: "no-referrer" })).json();
+      // give up after 6 s so a slow or down server can't leave "Searching…" up forever
+      const res = await fetch(url, { signal: AbortSignal.any([signal, AbortSignal.timeout(6000)]), referrerPolicy: "no-referrer" });
+      if (!res.ok) throw new Error(`photon ${res.status}`);
+      const { features } = await res.json();
       const seen = new Set();
       cityResults = (Array.isArray(features) ? features : []).map((f) => ({
         name: String(f?.properties?.name ?? ""),
@@ -84,7 +89,8 @@ $("city").addEventListener("input", () => {
         return !seen.has(k) && seen.add(k);
       }).slice(0, 6);
     } catch (err) {
-      if (err.name === "AbortError") return;
+      if (err.name === "AbortError") return; // a newer search replaced this one
+      cityFailed = true;
     }
     citySearching = false;
     renderCities();
