@@ -2,6 +2,9 @@ import { supabase } from "./core/supabase.js";
 import { $, esc, reducedMotion, toast, replay } from "./core/dom.js";
 import { units, setUnitValue, ago } from "./core/format.js";
 import { circle, distanceKm } from "./core/geo.js";
+import { H } from "./map/style.js";
+import { map, mapLoaded, empty, phone, collapsed, padding, openedWithView } from "./map/map.js";
+import { PLANE, airlinerSvg, planeImage } from "./features/planes/icons.js";
 import {
   AIRLINES, QUICK_PICKS, airlineCode, airlineName, typeName,
   realCallsign, titleOf, fmtAlt, summary,
@@ -10,211 +13,12 @@ import {
 const LIVE_COLUMNS =
   "icao24,callsign,origin_country,lat,lon,baro_altitude_m,velocity_ms,heading_deg,vertical_rate_ms,on_ground,observed_at,registration,aircraft_type";
 
-const PLANE = {
-  outline: "#000",
-  schemes: {
-    "plane-air": { light: "#ffffff", dark: "#c9ced6", engine: "#9aa1ab" },
-    "plane-watch": { light: "#a8d4ff", dark: "#1f7fe0", engine: "#155fae" },
-    "plane-ground": { light: "#9ca3af", dark: "#4b5563", engine: "#374151" },
-  },
-};
 const BBOX = [[-76.0, 39.5], [-71.5, 42.5]]; // the recorded area, same box as the ingest function
-
-const H = {
-  space: "#000510", ocean: "#010812", land: "#06172e", cyan: "#4aa8ff", glow: "#1aa8ff",
-  label: "#dbeaff", dim: "#8fbfd6", halo: "#020a18",
-};
-const name = ["coalesce", ["get", "name:en"], ["get", "name:latin"], ["get", "name"]];
-
-function graticule(step = 15) {
-  const lines = [];
-  for (let lon = -180; lon < 180; lon += step) {
-    lines.push(Array.from({ length: 35 }, (_, i) => [lon, -85 + i * 5]));
-  }
-  // parallels are curves on the globe, and the map joins points with straight
-  // lines, so they need a point every degree or they show visible corners
-  for (let lat = -75; lat <= 75; lat += step) {
-    lines.push(Array.from({ length: 361 }, (_, i) => [-180 + i, lat]));
-  }
-  return { type: "Feature", geometry: { type: "MultiLineString", coordinates: lines }, properties: {} };
-}
-
-const style = {
-  version: 8,
-  glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
-  sources: {
-    omt: {
-      type: "vector", url: "https://tiles.openfreemap.org/planet",
-      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://openmaptiles.org/">OpenMapTiles</a>',
-    },
-    dem: {
-      type: "raster-dem", encoding: "terrarium", tileSize: 256, maxzoom: 12,
-      tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
-    },
-    grid: { type: "geojson", data: graticule() },
-  },
-  projection: { type: "globe" },
-  sky: {
-    "sky-color": H.space, "horizon-color": H.glow, "fog-color": "#0b3d6e",
-    "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 0, 1, 5, 1, 7, 0],
-  },
-  layers: [
-    { id: "land", type: "background", paint: { "background-color": H.land } },
-    { id: "relief", type: "hillshade", source: "dem", minzoom: 3,
-      paint: {
-        "hillshade-shadow-color": "#000814", "hillshade-highlight-color": "#3b9eff", "hillshade-accent-color": "#000814",
-        "hillshade-exaggeration": ["interpolate", ["linear"], ["zoom"], 3, 0.25, 8, 0.4],
-      } },
-    // a dot pattern over everything; the ocean drawn next hides it, leaving dotted land
-    { id: "land-dots", type: "background",
-      paint: { "background-pattern": "dots", "background-opacity": ["interpolate", ["linear"], ["zoom"], 2, 0.85, 3.5, 0.6, 5, 0] } },
-    { id: "water", type: "fill", source: "omt", "source-layer": "water", paint: { "fill-color": H.ocean } },
-    { id: "grid", type: "line", source: "grid",
-      paint: { "line-color": H.cyan, "line-opacity": 0.16, "line-width": 0.6 } },
-    { id: "coast-glow", type: "line", source: "omt", "source-layer": "water",
-      filter: ["==", ["get", "class"], "ocean"],
-      paint: { "line-color": H.glow, "line-opacity": 0.45, "line-width": 5, "line-blur": 5 } },
-    { id: "coast", type: "line", source: "omt", "source-layer": "water",
-      paint: { "line-color": H.cyan, "line-opacity": 0.85, "line-width": ["interpolate", ["linear"], ["zoom"], 2, 0.5, 8, 1.2] } },
-    { id: "rivers", type: "line", source: "omt", "source-layer": "waterway", filter: ["==", ["get", "class"], "river"],
-      paint: { "line-color": H.glow, "line-opacity": 0.5, "line-width": ["interpolate", ["linear"], ["zoom"], 6, 0.6, 10, 1.5] } },
-    { id: "roads", type: "line", source: "omt", "source-layer": "transportation", minzoom: 6,
-      filter: ["in", ["get", "class"], ["literal", ["motorway", "trunk", "primary"]]],
-      paint: { "line-color": "#1d5f8a", "line-opacity": 0.7, "line-width": ["interpolate", ["linear"], ["zoom"], 6, 0.5, 11, 1.8] } },
-    { id: "regions", type: "line", source: "omt", "source-layer": "boundary",
-      filter: ["all", ["==", ["get", "admin_level"], 4], ["!=", ["get", "maritime"], 1]], minzoom: 6,
-      paint: { "line-color": H.cyan, "line-opacity": 0.2, "line-width": 0.6, "line-dasharray": [3, 3] } },
-    { id: "borders", type: "line", source: "omt", "source-layer": "boundary",
-      filter: ["all", ["==", ["get", "admin_level"], 2], ["!=", ["get", "maritime"], 1]],
-      paint: { "line-color": H.cyan, "line-opacity": 0.5, "line-width": ["interpolate", ["linear"], ["zoom"], 3, 0.5, 10, 1.3] } },
-    { id: "city-glow", type: "circle", source: "omt", "source-layer": "place",
-      filter: ["in", ["get", "class"], ["literal", ["city", "town"]]],
-      paint: {
-        "circle-color": H.glow, "circle-blur": 1, "circle-opacity": 0.35,
-        "circle-radius": ["interpolate", ["linear"], ["zoom"], 2, 3, 8, 10],
-      } },
-    { id: "city-lights", type: "circle", source: "omt", "source-layer": "place",
-      filter: ["in", ["get", "class"], ["literal", ["city", "town"]]],
-      paint: {
-        "circle-color": "#cfe6ff", "circle-blur": 0.4,
-        "circle-radius": ["interpolate", ["linear"], ["zoom"], 2, 0.8, 8, 2.2],
-      } },
-    { id: "sea-names", type: "symbol", source: "omt", "source-layer": "water_name",
-      layout: { "text-field": name, "text-font": ["Noto Sans Italic"], "text-size": 12, "text-letter-spacing": 0.2 },
-      paint: { "text-color": "#2f8fc0" } },
-    { id: "airports", type: "symbol", source: "omt", "source-layer": "aerodrome_label", minzoom: 7,
-      filter: ["has", "iata"],
-      layout: { "text-field": ["concat", "✈ ", ["get", "iata"]], "text-font": ["Noto Sans Bold"], "text-size": 11, "text-offset": [0, 0.9] },
-      paint: { "text-color": "#9ca3af", "text-halo-color": H.halo, "text-halo-width": 1.2 } },
-    { id: "towns", type: "symbol", source: "omt", "source-layer": "place", minzoom: 7,
-      filter: ["==", ["get", "class"], "town"],
-      layout: { "text-field": name, "text-font": ["Noto Sans Regular"], "text-size": 11, "text-offset": [0, 0.8], "text-anchor": "top" },
-      paint: { "text-color": H.dim, "text-halo-color": H.halo, "text-halo-width": 1.2 } },
-    { id: "cities", type: "symbol", source: "omt", "source-layer": "place",
-      filter: ["==", ["get", "class"], "city"],
-      layout: {
-        "text-field": name, "text-font": ["Noto Sans Regular"], "text-letter-spacing": 0.05,
-        "text-size": ["interpolate", ["linear"], ["zoom"], 4, 11, 9, 13],
-        "text-offset": [0, 0.8], "text-anchor": "top", "symbol-sort-key": ["get", "rank"],
-      },
-      paint: { "text-color": H.label, "text-halo-color": H.halo, "text-halo-width": 1.4 } },
-    { id: "countries", type: "symbol", source: "omt", "source-layer": "place",
-      filter: ["==", ["get", "class"], "country"], maxzoom: 8,
-      layout: { "text-field": ["upcase", name], "text-font": ["Noto Sans Regular"], "text-size": 11, "text-letter-spacing": 0.35 },
-      paint: { "text-color": "#6cb6ff", "text-opacity": 0.85, "text-halo-color": H.halo, "text-halo-width": 1.2 } },
-  ],
-};
-
-function dotsImage() {
-  const size = 8, px = 2;
-  const c = document.createElement("canvas");
-  c.width = c.height = size * px;
-  const ctx = c.getContext("2d");
-  ctx.fillStyle = "#4aa8ff";
-  ctx.beginPath();
-  ctx.arc((size * px) / 2, (size * px) / 2, 1.1 * px, 0, Math.PI * 2);
-  ctx.fill();
-  return { image: ctx.getImageData(0, 0, c.width, c.height), pixelRatio: px };
-}
-
-const phone = innerWidth <= 720;
-const collapsed = () => $("panel").classList.contains("collapsed");
-const padding = () => phone
-  ? { top: 40, bottom: collapsed() ? 120 : innerHeight * 0.5 + 20, left: 20, right: 20 }
-  : { top: 40, bottom: 40, left: collapsed() ? 40 : 420, right: 40 };
-const openedWithView = Boolean(location.hash);
-const map = new maplibregl.Map({
-  container: "map", style, center: [-60, 35], zoom: 1.6,
-  minZoom: 1, maxZoom: 12, hash: true,
-  attributionControl: false, dragRotate: false, pitchWithRotate: false,
-});
-map.touchZoomRotate.disableRotation();
-
-map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
-map.addControl(new maplibregl.AttributionControl({
-  compact: true,
-  customAttribution: 'Terrain: Mapzen · Flights: <a href="https://adsb.fi">adsb.fi</a>, <a href="https://adsb.lol">adsb.lol</a>',
-}), "bottom-right");
-
-// Airliner icon on a 64-unit grid, nose up.
-const AIRLINER = {
-  wing: "M35 23 L60 37 Q61.5 38 61.5 39.5 L61.5 41 L35.5 35 Z M29 23 L4 37 Q2.5 38 2.5 39.5 L2.5 41 L28.5 35 Z",
-  tail: "M34.5 49 L45 55.5 L45 58 L34 56 Z M29.5 49 L19 55.5 L19 58 L30 56 Z",
-  body: "M32 2.5 C35 2.5 36 7 36 11 L36 50 C36 55 34 60.5 32 61.5 C30 60.5 28 55 28 50 L28 11 C28 7 29 2.5 32 2.5 Z",
-  engines: '<rect x="42" y="27" width="3.6" height="9" rx="1.6"/><rect x="19" y="27" width="3.6" height="9" rx="1.6"/>',
-};
-const airlinerSvg = (fill, size, heading = 0, stroke = "") =>
-  `<svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true" style="transform:rotate(${Number(heading) || 0}deg)">` +
-  `<g fill="${fill}"${stroke ? ` stroke="${stroke}" stroke-width="3" stroke-linejoin="round" paint-order="stroke"` : ""}>` +
-  `<path d="${AIRLINER.wing} ${AIRLINER.tail} ${AIRLINER.body}"/>${AIRLINER.engines}</g></svg>`;
 
 $("legend").innerHTML = [["#e5e7eb", "In the air"], ["#3b9eff", "On your watchlist"], ["#6b7280", "On the ground"]]
   .map(([fill, label]) => `<span>${airlinerSvg(fill, 18, 0, "#000")}${label}</span>`).join("");
 
-function planeImage({ light, dark, engine }) {
-  const px = 2, size = 32;
-  const c = document.createElement("canvas");
-  c.width = c.height = size * px;
-  const ctx = c.getContext("2d");
-  ctx.scale((size * px) / 64, (size * px) / 64);
-  ctx.lineJoin = "round";
-
-  const wing = new Path2D(AIRLINER.wing);
-  const tail = new Path2D(AIRLINER.tail);
-  const body = new Path2D(AIRLINER.body);
-  const engines = new Path2D();
-  for (const x of [42, 19]) engines.roundRect(x, 27, 3.6, 9, 1.6);
-
-  ctx.strokeStyle = PLANE.outline;
-  ctx.lineWidth = 3;
-  for (const p of [wing, tail, engines, body]) ctx.stroke(p);
-
-  const span = ctx.createLinearGradient(0, 0, 64, 0);
-  span.addColorStop(0, dark); span.addColorStop(0.5, light); span.addColorStop(1, dark);
-  ctx.fillStyle = span;
-  ctx.fill(wing);
-  ctx.fill(tail);
-  ctx.fillStyle = engine;
-  ctx.fill(engines);
-
-  const round = ctx.createLinearGradient(28, 0, 36, 0);
-  round.addColorStop(0, dark); round.addColorStop(0.45, light); round.addColorStop(1, dark);
-  ctx.fillStyle = round;
-  ctx.fill(body);
-
-  ctx.fillStyle = PLANE.outline;
-  ctx.beginPath();
-  ctx.moveTo(29.6, 9); ctx.quadraticCurveTo(32, 6.6, 34.4, 9); ctx.lineTo(34.4, 10.6); ctx.quadraticCurveTo(32, 9.4, 29.6, 10.6); ctx.closePath();
-  ctx.fill();
-
-  return { image: ctx.getImageData(0, 0, c.width, c.height), pixelRatio: px };
-}
-
-const empty = { type: "FeatureCollection", features: [] };
-const mapReady = new Promise((resolve) => map.on("load", () => {
-  document.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show");
-  const dots = dotsImage();
-  map.addImage("dots", dots.image, { pixelRatio: dots.pixelRatio });
+const mapReady = mapLoaded.then(() => {
   if (!openedWithView) setTimeout(() => map.fitBounds(BBOX, { padding: padding(), duration: reducedMotion ? 0 : 3500, essential: true }), 400);
   for (const [id, scheme] of Object.entries(PLANE.schemes)) {
     const { image, pixelRatio } = planeImage(scheme);
@@ -265,8 +69,7 @@ const mapReady = new Promise((resolve) => map.on("load", () => {
       "text-offset": [0, 1.5], "text-anchor": "top", "text-optional": true,
     },
     paint: { "text-color": "#e5e7eb", "text-halo-color": H.halo, "text-halo-width": 1.5 } });
-  resolve();
-}));
+});
 
 const aircraft = new Map();
 const offsets = new Map(); // icao24 -> correction still being blended in
