@@ -1,12 +1,12 @@
 import { esc, reducedMotion } from "../core/dom.js";
 import { loadLaunches, cachedLaunches } from "../features/rockets/data.js";
 import { startContrails } from "./contrails.js";
-import { startGalaxy } from "./galaxy.js";
+import { startStars } from "../map/stars.js";
 
 const $ = (id) => document.getElementById(id);
 
 startContrails($("sky"), { still: reducedMotion });
-startGalaxy($("galaxy"), { still: reducedMotion });
+startStars($("galaxy"), { still: reducedMotion });
 
 // nav turns solid once you leave the top; the hero drifts up and fades as you scroll
 const hero = $("top");

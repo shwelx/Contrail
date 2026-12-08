@@ -96,8 +96,15 @@ body.site { height: auto; min-height: 100%; overflow-x: hidden; }
 .feature { padding: 40px 32px 44px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); transition: background-color 400ms ease, opacity 1000ms var(--out), transform 1000ms var(--out), filter 1000ms var(--out);
   transition-delay: 0ms, var(--d, 0ms), var(--d, 0ms), var(--d, 0ms); }
 .feature:hover { background: #0b0b0b; }
-.feature svg { width: 40px; height: 40px; fill: none; stroke: #fff; stroke-width: 1.2; margin-bottom: 64px; transition: transform 600ms var(--out); }
+.feature svg { width: 52px; height: 52px; fill: none; stroke: #fff; stroke-width: 2.5; margin-bottom: 64px; transition: transform 600ms var(--out); }
 .feature:hover svg { transform: rotate(-8deg) scale(1.06); }
+.feature svg { stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.feature svg .f { fill: #fff; stroke: none; }
+.feature svg .cut { fill: #000; stroke: none; }
+.feature svg .dots { stroke-width: 3.5; stroke-dasharray: 0 7; }
+.feature svg .ring { stroke-width: 3; }
+.feature svg .faint { stroke-opacity: .3; }
+.feature svg .knock { stroke: #000; stroke-width: 5; paint-order: stroke; } /* cuts a gap in the ring under the plane */
 .feature h3, .steps h3 { margin: 0 0 10px; font-size: 20px; font-weight: 500; letter-spacing: -.01em; }
 .feature p, .steps p { margin: 0; color: var(--text-2); font-size: 15px; font-weight: 300; line-height: 1.6; }
 
@@ -131,7 +138,7 @@ body.site { height: auto; min-height: 100%; overflow-x: hidden; }
   line-height: 1; letter-spacing: -.01em; text-transform: uppercase;
   color: #fff;
 }
-/* the galaxy fills the section and fades out at the top and bottom into the page */
+/* the stars fill the section and fade out at the top and bottom into the page */
 .galaxy {
   position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none;
   -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent);

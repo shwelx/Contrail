@@ -1,6 +1,6 @@
 // flat and graphic: solid grey land on a black sea, hairline white edges, few labels
 export const H = {
-  space: "#000", ocean: "#080808", land: "#1c1c1c", line: "#ffffff",
+  space: "#000", ocean: "#0b0b0b", land: "#1f1f1f", line: "#ffffff",
   label: "#d9d9d9", dim: "#7a7a7a", halo: "#000",
 };
 const name = ["coalesce", ["get", "name:en"], ["get", "name:latin"], ["get", "name"]];
@@ -15,8 +15,8 @@ export const style = {
     },
   },
   projection: { type: "globe" },
-  // the built-in atmosphere is always blue, so it stays off
-  sky: { "sky-color": H.space, "horizon-color": H.space, "fog-color": H.space, "atmosphere-blend": 0 },
+  // space is see-through so the stars behind the map show; the built-in atmosphere is blue, so it stays off
+  sky: { "sky-color": "rgba(0,0,0,0)", "horizon-color": "rgba(0,0,0,0)", "fog-color": "rgba(0,0,0,0)", "atmosphere-blend": 0 },
   layers: [
     { id: "land", type: "background", paint: { "background-color": H.land } },
     { id: "water", type: "fill", source: "omt", "source-layer": "water", paint: { "fill-color": H.ocean } },

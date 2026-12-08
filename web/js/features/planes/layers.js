@@ -16,13 +16,12 @@ export function addPlaneLayers() {
     layout: { "line-cap": "round", "line-join": "round" },
     paint: { "line-color": "#ffffff", "line-width": 2, "line-opacity": 0.7, "line-dasharray": [0.5, 2] } });
   // line-gradient can't depend on feature data, hence one layer per colour
-  for (const [id, rgb, watched] of [["contrails", "200, 200, 200", false], ["contrails-watch", "255, 255, 255", true]]) {
+  for (const [id, rgb, watched] of [["contrails", "255, 255, 255", false], ["contrails-watch", "255, 255, 255", true]]) {
     map.addLayer({ id, type: "line", source: "contrails", filter: ["==", ["get", "watched"], watched],
       layout: { "line-cap": "round" },
       paint: {
-        "line-width": ["interpolate", ["linear"], ["zoom"], 3, 2, 8, 4.5],
-        "line-blur": ["interpolate", ["linear"], ["zoom"], 3, 1, 8, 2.5],
-        "line-gradient": ["interpolate", ["linear"], ["line-progress"], 0, `rgba(${rgb}, 0)`, 0.5, `rgba(${rgb}, .35)`, 1, `rgba(${rgb}, .95)`],
+        "line-width": ["interpolate", ["linear"], ["zoom"], 3, 1, 8, 2],
+        "line-gradient": ["interpolate", ["linear"], ["line-progress"], 0, `rgba(${rgb}, 0)`, 1, `rgba(${rgb}, ${watched ? ".8" : ".35"})`],
       } });
   }
   // planes on your list get a thin white ring instead of a colour
@@ -43,8 +42,8 @@ export function addPlaneLayers() {
     layout: {
       "icon-image": ["get", "icon"],
       "icon-size": ["interpolate", ["linear"], ["zoom"],
-        3, ["case", ["get", "selected"], 0.65, ["get", "watched"], 0.5, ["get", "ground"], 0.3, 0.4],
-        6, ["case", ["get", "selected"], 1.15, ["get", "watched"], 1, ["get", "ground"], 0.65, 0.85],
+        3, ["case", ["get", "selected"], 0.6, ["get", "watched"], 0.45, ["get", "ground"], 0.25, 0.32],
+        6, ["case", ["get", "selected"], 1.1, ["get", "watched"], 0.9, ["get", "ground"], 0.55, 0.7],
         10, ["case", ["get", "selected"], 1.4, ["get", "watched"], 1.25, ["get", "ground"], 0.85, 1.1]],
       "icon-rotate": ["get", "heading"],
       "icon-rotation-alignment": "map",

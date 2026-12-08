@@ -76,17 +76,17 @@
       <p class="statement" id="statement">Every plane on the map is a real aircraft, broadcasting where it is, how high it flies and how fast. Contrail picks those signals up and draws them as they move.</p>
       <div class="features">
         <article class="feature" data-reveal>
-          <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20"/><path d="M24 10v28M10 24h28"/><circle cx="24" cy="24" r="6"/></svg>
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path class="dots" d="M5 44C10 37 14 32 20 28"/><path class="f" transform="translate(13.8 1.8) rotate(45 16.2 16.2) scale(1.35)" d="M12 2c.8 0 1.5.7 1.5 1.5V9l7.5 4.5V16l-7.5-2.2V19l2 1.5V22L12 21l-3.5 1v-1.5l2-1.5v-5.2L3 16v-2.5L10.5 9V3.5C10.5 2.7 11.2 2 12 2z"/></svg>
           <h3>Follow any flight</h3>
           <p>Tap a plane to see its airline, aircraft type, altitude and speed, with the trail it left behind.</p>
         </article>
         <article class="feature" data-reveal data-d="d1">
-          <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6l5.5 11.2 12.3 1.8-8.9 8.7 2.1 12.3L24 34.2 13 40l2.1-12.3-8.9-8.7 12.3-1.8z"/></svg>
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path class="f" d="M11 3h26v42L24 35 11 45z"/><path class="cut" transform="translate(14.4 7.9) rotate(0 9.6 9.6) scale(0.8)" d="M12 2c.8 0 1.5.7 1.5 1.5V9l7.5 4.5V16l-7.5-2.2V19l2 1.5V22L12 21l-3.5 1v-1.5l2-1.5v-5.2L3 16v-2.5L10.5 9V3.5C10.5 2.7 11.2 2 12 2z"/></svg>
           <h3>Keep a watchlist</h3>
           <p>Save airlines, aircraft types or countries. They stand out on the map, wherever they fly.</p>
         </article>
         <article class="feature" data-reveal data-d="d2">
-          <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 42s-13-11-13-21a13 13 0 0 1 26 0c0 10-13 21-13 21z"/><circle cx="24" cy="21" r="4.5"/></svg>
+          <svg viewBox="0 0 48 48" aria-hidden="true"><circle class="faint" cx="24" cy="24" r="21.5"/><circle class="ring" cx="24" cy="24" r="13"/><circle class="f" cx="24" cy="24" r="4"/><path class="f knock" transform="translate(23 4.6) rotate(135 10.2 10.2) scale(0.85)" d="M12 2c.8 0 1.5.7 1.5 1.5V9l7.5 4.5V16l-7.5-2.2V19l2 1.5V22L12 21l-3.5 1v-1.5l2-1.5v-5.2L3 16v-2.5L10.5 9V3.5C10.5 2.7 11.2 2 12 2z"/></svg>
           <h3>See what's overhead</h3>
           <p>Share your location and get the planes flying near you right now, nearest first.</p>
         </article>
@@ -127,7 +127,7 @@
     </section>
 
     <!-- closing call to action -->
-    <!-- closing call to action over a slowly turning galaxy (js/site/galaxy.js) -->
+    <!-- closing call to action over a field of stars (js/map/stars.js) -->
     <section class="finale" id="finale">
       <canvas class="galaxy" id="galaxy" aria-hidden="true"></canvas>
       <h2 class="giant" data-reveal>Look up.</h2>
