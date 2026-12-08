@@ -1,7 +1,9 @@
 import { $, esc, reducedMotion } from "../../core/dom.js";
 import { currentMode } from "../../core/modes.js";
+import { map, padding } from "../../map/map.js";
 import { setCollapsed } from "../../ui/panel.js";
 import { cachedLaunches, loadLaunches } from "./data.js";
+import { setPads } from "./layers.js";
 
 let data = cachedLaunches();
 let error = null;
@@ -67,7 +69,7 @@ function renderLists() {
     ? recent.map((l) => row(l, `${esc(since(l.net))}<span class="st ${tone(l.status)}">${esc(l.status || "?")}</span>`)).join("")
     : empty(data ? "Nothing in the last few days." : "…");
   document.querySelectorAll("#rockets-next [data-launch], #rockets-recent [data-launch]")
-    .forEach((b) => b.onclick = () => select(b.dataset.launch));
+    .forEach((b) => b.onclick = () => select(b.dataset.launch, true));
 }
 
 let cardShownFor = null;
@@ -107,16 +109,67 @@ function renderDetail() {
   $("rocket-close").onclick = () => select(null);
 }
 
-function select(id) {
+const allLaunches = () => [...(data?.upcoming ?? []), ...(data?.recent ?? [])];
+const hasPad = (l) => l.lat != null && l.lon != null;
+
+// one marker per pad with an upcoming launch, plus the selected launch's pad
+function renderPads() {
+  const pads = new Map();
+  const next = data?.upcoming.find(hasPad);
+  for (const l of data?.upcoming ?? []) {
+    if (!hasPad(l)) continue;
+    const key = `${l.lat},${l.lon}`;
+    const pad = pads.get(key);
+    if (pad) { pad.count++; continue; }
+    pads.set(key, { l, count: 1 });
+  }
+  const sel = selectedId && allLaunches().find((x) => x.id === selectedId);
+  if (sel && hasPad(sel) && !pads.has(`${sel.lat},${sel.lon}`)) pads.set(`${sel.lat},${sel.lon}`, { l: sel, count: 0 });
+  setPads([...pads.values()].map(({ l, count }) => ({
+    type: "Feature",
+    geometry: { type: "Point", coordinates: [l.lon, l.lat] },
+    properties: {
+      id: l.id, count, label: (l.location || l.pad).split(",")[0],
+      next: l === next, selected: Boolean(sel && sel.lat === l.lat && sel.lon === l.lon),
+    },
+  })));
+}
+
+function select(id, fly = false) {
   selectedId = id;
+  tip.remove();
   renderDetail();
   renderLists();
+  renderPads();
   if (!id) return;
   setCollapsed(false);
   document.querySelector(".panel .scroll").scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
+  const l = allLaunches().find((x) => x.id === id);
+  if (fly && l && hasPad(l)) map.flyTo({ center: [l.lon, l.lat], zoom: Math.max(map.getZoom(), 5), padding: padding(), duration: reducedMotion ? 0 : 1600, essential: true });
 }
 
-function render() { renderStatus(); renderLists(); renderDetail(); }
+// hover and click on pads; call once the pad layers exist
+const tip = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 14, className: "plane-tip" });
+export function wireRocketMap() {
+  map.on("mousemove", "rocket-pad-glow", (e) => {
+    const f = e.features[0];
+    const l = allLaunches().find((x) => x.id === f.properties.id);
+    if (!l) return;
+    map.getCanvas().style.cursor = "pointer";
+    const more = f.properties.count > 1 ? ` · ${f.properties.count} launches here` : "";
+    tip.setLngLat(f.geometry.coordinates).setHTML(`${esc(title(l))}<span>${esc((countdown(l) || when(l)) + more)}</span>`).addTo(map);
+  });
+  map.on("mouseleave", "rocket-pad-glow", () => { map.getCanvas().style.cursor = ""; tip.remove(); });
+  map.on("click", (e) => {
+    if (currentMode !== "rockets") return;
+    const box = [[e.point.x - 10, e.point.y - 10], [e.point.x + 10, e.point.y + 10]];
+    const hit = map.queryRenderedFeatures(box, { layers: ["rocket-pad-glow"] })[0];
+    select(hit ? hit.properties.id : null);
+  });
+  renderPads();
+}
+
+function render() { renderStatus(); renderLists(); renderDetail(); renderPads(); }
 
 async function refresh() {
   try {

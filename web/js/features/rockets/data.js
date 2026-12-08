@@ -1,7 +1,7 @@
 // Launches from Launch Library 2 (The Space Devs). Without a key it allows
 // 15 requests an hour, so results are kept in localStorage for 15 minutes.
 const API = "https://ll.thespacedevs.com/2.3.0/launches";
-const CACHE_KEY = "rockets-v1";
+const CACHE_KEY = "rockets-v2"; // v2 adds pad coordinates
 const FRESH_MS = 15 * 60_000;
 
 const str = (v) => (typeof v === "string" ? v : "");
@@ -29,6 +29,8 @@ function slim(r) {
     orbit: str(m.orbit?.name),
     pad: str(pad.name),
     location: str(pad.location?.name),
+    lat: Number.isFinite(Number(pad.latitude)) && Math.abs(pad.latitude) <= 90 ? Number(pad.latitude) : null,
+    lon: Number.isFinite(Number(pad.longitude)) && Math.abs(pad.longitude) <= 180 ? Number(pad.longitude) : null,
     failReason: str(r.failreason),
     webcastLive: r.webcast_live === true,
     video: video ?? "",
