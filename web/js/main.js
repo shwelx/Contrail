@@ -1,18 +1,14 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.118.0";
-
-const SUPABASE_URL = "https://agkrfxqdfviztqulrsnt.supabase.co";
-const SUPABASE_KEY = "sb_publishable_Up9og2isHmvAeUlyqAsKWw_1W8xYKCW";
-
-const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+import { supabase } from "./core/supabase.js";
+import { $, esc, reducedMotion, toast, replay } from "./core/dom.js";
+import { units, setUnitValue, ago } from "./core/format.js";
+import { circle, distanceKm } from "./core/geo.js";
+import {
+  AIRLINES, QUICK_PICKS, airlineCode, airlineName, typeName,
+  realCallsign, titleOf, fmtAlt, summary,
+} from "./features/planes/format.js";
 
 const LIVE_COLUMNS =
   "icao24,callsign,origin_country,lat,lon,baro_altitude_m,velocity_ms,heading_deg,vertical_rate_ms,on_ground,observed_at,registration,aircraft_type";
-
-const $ = (id) => document.getElementById(id);
-// callsigns come from outside data, so escape anything that goes into innerHTML
-const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) =>
-  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const PLANE = {
   outline: "#000",
@@ -23,101 +19,6 @@ const PLANE = {
   },
 };
 const BBOX = [[-76.0, 39.5], [-71.5, 42.5]]; // the recorded area, same box as the ingest function
-
-// A callsign's first three letters are the airline's ICAO code when a digit follows.
-const AIRLINES = {
-  TGZ: "Georgian Airways", MYW: "MyWay Airlines", AHY: "Azerbaijan Airlines", AZG: "Silk Way West",
-  THY: "Turkish Airlines", PGT: "Pegasus", TKJ: "AJet", SXS: "SunExpress",
-  QTR: "Qatar Airways", UAE: "Emirates", FDB: "flydubai", ETD: "Etihad", ABY: "Air Arabia",
-  AFL: "Aeroflot", SBI: "S7 Airlines", SDM: "Rossiya", UTA: "UTair", AUL: "Smartavia",
-  WZZ: "Wizz Air", WMT: "Wizz Air Malta", WUK: "Wizz Air UK", LOT: "LOT Polish Airlines",
-  AUA: "Austrian", DLH: "Lufthansa", AFR: "Air France", KLM: "KLM", BAW: "British Airways",
-  BTI: "airBaltic", ISR: "Israir", ELY: "El Al", IRA: "Iran Air", IRM: "Mahan Air",
-  KAC: "Kuwait Airways", GFA: "Gulf Air", SVA: "Saudia", KZR: "Air Astana", UZB: "Uzbekistan Airways",
-  CCA: "Air China", CES: "China Eastern", CSN: "China Southern", AIC: "Air India", CAL: "China Airlines",
-  CHH: "Hainan Airlines", XAX: "AirAsia X", UPS: "UPS", FDX: "FedEx", CPA: "Cathay Pacific", BLX: "TUI fly Nordic",
-  RYR: "Ryanair", EZY: "easyJet", EJU: "easyJet Europe", VLG: "Vueling", IBE: "Iberia", SWR: "Swiss", SAS: "SAS",
-  FIN: "Finnair", TAP: "TAP Air Portugal", AEE: "Aegean", EIN: "Aer Lingus", VIR: "Virgin Atlantic", ITY: "ITA Airways",
-  EWG: "Eurowings", CFG: "Condor", BEL: "Brussels Airlines", NOZ: "Norwegian", NSZ: "Norwegian", EXS: "Jet2", TOM: "TUI",
-  AAL: "American Airlines", DAL: "Delta", UAL: "United", SWA: "Southwest", JBU: "JetBlue", ASA: "Alaska Airlines",
-  ACA: "Air Canada", WJA: "WestJet", AMX: "Aeroméxico", AZU: "Azul", TAM: "LATAM Brasil", ETH: "Ethiopian Airlines",
-  MSR: "EgyptAir", RAM: "Royal Air Maroc", SIA: "Singapore Airlines", QFA: "Qantas", ANA: "ANA", JAL: "Japan Airlines",
-  KAL: "Korean Air", AEA: "Air Europa", AAR: "Asiana", EVA: "EVA Air", IGO: "IndiGo", CLX: "Cargolux", GTI: "Atlas Air", DHK: "DHL", BCS: "DHL",
-};
-const QUICK_PICKS = ["AAL", "DAL", "UAL", "SWA", "RYR", "UAE"];
-// adsb.lol only sends the ICAO type code; adsb.fi sends a description.
-const TYPES = {
-  A319: "Airbus A319", A320: "Airbus A320", A20N: "Airbus A320neo", A321: "Airbus A321", A21N: "Airbus A321neo",
-  A332: "Airbus A330-200", A333: "Airbus A330-300", A339: "Airbus A330-900", A359: "Airbus A350-900", A35K: "Airbus A350-1000",
-  A388: "Airbus A380", B737: "Boeing 737-700", B738: "Boeing 737-800", B739: "Boeing 737-900", B38M: "Boeing 737 MAX 8",
-  B39M: "Boeing 737 MAX 9", B744: "Boeing 747-400", B748: "Boeing 747-8", B752: "Boeing 757-200", B763: "Boeing 767-300",
-  B772: "Boeing 777-200", B77L: "Boeing 777-200LR", B77W: "Boeing 777-300ER", B788: "Boeing 787-8", B789: "Boeing 787-9",
-  B78X: "Boeing 787-10", E190: "Embraer 190", E195: "Embraer 195", CRJ9: "Bombardier CRJ900", AT72: "ATR 72",
-  AT76: "ATR 72-600", DH8D: "Dash 8-400", SU95: "Sukhoi Superjet 100", C17: "Boeing C-17", A400: "Airbus A400M",
-};
-
-const airlineCode = (a) => /^([A-Z]{3})\d/.exec(a.callsign ?? "")?.[1] ?? null;
-const airlineName = (a) => AIRLINES[airlineCode(a)] ?? null;
-function typeName(a) {
-  const t = a.aircraft_type;
-  if (!t) return null;
-  if (TYPES[t]) return TYPES[t];
-  if (/\s/.test(t) || t.length > 5) {
-    // "BOEING 777-300ER" -> "Boeing 777-300ER"; words with digits stay as they are
-    return t.split(" ").map((w) => /\d/.test(w) || w.length <= 3 ? w : w[0] + w.slice(1).toLowerCase()).join(" ");
-  }
-  return t;
-}
-// some light aircraft broadcast junk like "2" as a callsign
-const realCallsign = (a) => (a.callsign && a.callsign.length >= 3 && /[A-Z]/i.test(a.callsign) ? a.callsign : null);
-const titleOf = (a) => realCallsign(a) || a.registration || a.icao24.toUpperCase();
-let units = "ft";
-try { units = localStorage.getItem("units") === "km" ? "km" : "ft"; } catch { /* private mode */ }
-const altText = (m) => units === "km"
-  ? `${(m / 1000).toFixed(1)} km`
-  : `${(Math.round(m * 3.28084 / 100) * 100).toLocaleString()} ft`;
-// ADS-B altitude is pressure altitude (vs 1013.25 hPa), so on high-pressure
-// days planes near sea level can read below zero. Below ~50 m the rounded
-// figure would show "0 ft" / "0.0 km", which says nothing either.
-const belowZero = (a) => a.baro_altitude_m != null && a.baro_altitude_m < 50;
-const fmtAlt = (a) => a.on_ground ? "On ground"
-  : a.baro_altitude_m == null ? "–"
-  : belowZero(a) ? "Near ground level"
-  : altText(a.baro_altitude_m);
-const DIRS = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
-const dirOf = (a) => a.heading_deg == null ? null : DIRS[Math.round(Number(a.heading_deg) / 45) % 8];
-
-function summary(a) {
-  if (a.on_ground) {
-    const moving = a.velocity_ms != null && a.velocity_ms > 3;
-    return moving ? "On the ground, taxiing." : "On the ground.";
-  }
-  const v = a.vertical_rate_ms;
-  const level = v == null || Math.abs(v) < 1.5;
-  const verb = level ? (belowZero(a) ? "Moving" : "Cruising") : v > 0 ? "Climbing" : "Descending";
-  const dir = dirOf(a);
-  const alt = a.baro_altitude_m == null ? ""
-    : belowZero(a) ? "near ground level"
-    : `${verb === "Cruising" ? "at" : "through"} ${altText(a.baro_altitude_m)}`;
-  const speed = a.velocity_ms != null ? `${Math.round(a.velocity_ms * 3.6).toLocaleString()} km/h` : "";
-  return `${verb}${dir ? ` ${dir}` : ""} ${alt}${alt && speed ? ", " : ""}${speed}.`.replace(/\s+/g, " ").replace(" .", ".");
-}
-function ago(iso) {
-  const s = Math.max(0, Math.round((Date.now() - new Date(iso)) / 1000));
-  return s < 60 ? `${s} sec ago` : `${Math.round(s / 60)} min ago`;
-}
-
-function toast(message, kind = "") {
-  const el = document.createElement("div");
-  el.className = `toast ${kind}`;
-  el.textContent = message;
-  $("toasts").append(el);
-  setTimeout(() => {
-    el.classList.add("leaving");
-    el.addEventListener("animationend", () => el.remove(), { once: true });
-    setTimeout(() => el.remove(), 500);
-  }, 3200);
-}
 
 const H = {
   space: "#000510", ocean: "#010812", land: "#06172e", cyan: "#4aa8ff", glow: "#1aa8ff",
@@ -848,11 +749,6 @@ function moveInk() {
   $("tab-ink").style.width = `${w}px`;
   $("tab-ink").style.transform = `translateX(${tab.offsetLeft + (tab.offsetWidth - w) / 2}px)`;
 }
-function replay(el, ...classes) {
-  el.classList.remove(...classes, "enter-left", "enter-right", "stagger");
-  void el.offsetWidth; // restart the CSS animation
-  el.classList.add(...classes);
-}
 function showTab(name) {
   const from = TABS.indexOf(currentTab), to = TABS.indexOf(name);
   currentTab = name;
@@ -871,10 +767,9 @@ if (window.ResizeObserver) { const ro = new ResizeObserver(moveInk); TABS.forEac
 document.fonts?.ready.then(moveInk);
 TABS.forEach((t) => $(`tab-${t}`).onclick = () => showTab(t));
 function setUnits(u) {
-  units = u;
+  setUnitValue(u);
   $("units").dataset.u = u;
   $("units").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.u === u)));
-  try { localStorage.setItem("units", u); } catch { /* private mode */ }
   scheduleRender();
 }
 $("units").querySelectorAll("button").forEach((b) => b.onclick = () => setUnits(b.dataset.u));
@@ -1251,22 +1146,6 @@ supabase.auth.onAuthStateChange((_event, session) => {
 
 $("radius").oninput = () => { $("radius-out").textContent = `${$("radius").value} km`; };
 const nearLabel = "Use my location";
-
-function circle(lon, lat, km) {
-  const pts = [];
-  for (let i = 0; i <= 64; i++) {
-    const t = (i / 64) * 2 * Math.PI;
-    pts.push([lon + (km / (111.32 * Math.cos(lat * Math.PI / 180))) * Math.cos(t), lat + (km / 110.57) * Math.sin(t)]);
-  }
-  return { type: "Feature", geometry: { type: "Polygon", coordinates: [pts] }, properties: {} };
-}
-
-function distanceKm(lat1, lon1, lat2, lon2) {
-  const r = Math.PI / 180;
-  const h = Math.sin(((lat2 - lat1) * r) / 2) ** 2 +
-    Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin(((lon2 - lon1) * r) / 2) ** 2;
-  return 12742 * Math.asin(Math.sqrt(h));
-}
 
 // In the recorded area the database does the search; elsewhere we fetch the area
 // and measure distances here.

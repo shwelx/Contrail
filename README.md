@@ -64,7 +64,7 @@ The frontend is static files:
 python3 -m http.server 5173 -d web
 ```
 
-Then open http://localhost:5173. It uses the Supabase project set at the top of `web/app.js`.
+Then open http://localhost:5173. It uses the Supabase project set at the top of `web/js/core/supabase.js`.
 
 ## Setting up your own backend
 
@@ -96,7 +96,7 @@ Then fill in your project URL and the cron secret in `supabase/setup/schedule.sq
 
 For the frontend:
 
-1. Put your project URL and publishable (anon) key at the top of `web/app.js`, and add the project URL to `connect-src` in the Content Security Policy in `web/index.html`.
+1. Put your project URL and publishable (anon) key at the top of `web/js/core/supabase.js`, and add the project URL to `connect-src` in the Content Security Policy in `web/index.html`.
 2. In the Supabase dashboard, add `http://localhost:5173` under Authentication > URL Configuration > Redirect URLs so sign-in links come back to the app.
 
 Optional: OpenSky can add planes the other networks miss. Create an API client on your opensky-network.org account page, then:
