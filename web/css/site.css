@@ -36,15 +36,20 @@ body.site { height: auto; min-height: 100%; overflow-x: hidden; }
   position: relative; min-height: 100svh; display: grid; align-items: end;
   padding: 120px clamp(20px, 4vw, 56px) clamp(64px, 12vh, 120px); overflow: hidden; isolation: isolate;
 }
-.sky { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+.sky {
+  position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1;
+  /* keep the planes clear of the headline: faint on the left, full on the right */
+  -webkit-mask-image: linear-gradient(to right, rgba(0, 0, 0, .15) 0%, rgba(0, 0, 0, .35) 45%, #000 75%);
+  mask-image: linear-gradient(to right, rgba(0, 0, 0, .15) 0%, rgba(0, 0, 0, .35) 45%, #000 75%);
+}
 /* fade the sky into the page so the hero has no hard bottom edge */
 .hero::after {
-  content: ""; position: absolute; inset: auto 0 0; height: 40%; z-index: -1; pointer-events: none;
+  content: ""; position: absolute; inset: auto 0 0; height: 8%; z-index: -1; pointer-events: none;
   background: linear-gradient(transparent, #000);
 }
 .hero-inner { max-width: 1100px; transform: translateY(calc(var(--p, 0) * -60px)); opacity: calc(1 - var(--p, 0) * 1.4); }
-.eyebrow, .kicker { margin: 0 0 24px; font-size: 12px; font-weight: 500; letter-spacing: .24em; text-transform: uppercase; color: var(--text-2); }
-.headline { margin: 0; font-weight: 500; font-size: clamp(52px, 9.5vw, 148px); line-height: .95; letter-spacing: -.035em; }
+.kicker { margin: 0 0 24px; font-size: 12px; font-weight: 500; letter-spacing: .24em; text-transform: uppercase; color: var(--text-2); }
+.headline { margin: 0; font-weight: 500; font-size: clamp(44px, 7vw, 108px); line-height: .95; letter-spacing: -.035em; }
 .headline .line { display: block; overflow: hidden; padding-bottom: .12em; margin-bottom: -.12em; }
 .headline .line > span { display: block; animation: line-up 1100ms var(--out) both; }
 .headline .line:nth-child(1) > span { animation-delay: 150ms; }

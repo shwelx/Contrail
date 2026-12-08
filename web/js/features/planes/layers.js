@@ -33,6 +33,12 @@ export function addPlaneLayers() {
     } });
   map.addLayer({ id: "selected-ring", type: "circle", source: "planes", filter: ["==", ["get", "selected"], true],
     paint: { "circle-radius": 20, "circle-color": "transparent", "circle-stroke-color": "#ffffff", "circle-stroke-width": 1.5 } });
+  // ring under the plane the mouse is on (filter set in map/lively.js), and a ring
+  // that keeps rippling out from the selected plane (radius animated there too)
+  map.addLayer({ id: "plane-hover", type: "circle", source: "planes", filter: ["==", ["get", "id"], ""],
+    paint: { "circle-radius": 16, "circle-color": "rgba(255,255,255,0.06)", "circle-stroke-color": "#ffffff", "circle-stroke-width": 1.5 } });
+  map.addLayer({ id: "selected-pulse", type: "circle", source: "planes", filter: ["==", ["get", "selected"], true],
+    paint: { "circle-radius": 20, "circle-color": "transparent", "circle-stroke-color": "#ffffff", "circle-stroke-width": 1, "circle-stroke-opacity": 0 } });
   map.addLayer({ id: "planes", type: "symbol", source: "planes",
     layout: {
       "icon-image": ["get", "icon"],
@@ -53,7 +59,7 @@ export function addPlaneLayers() {
     paint: { "text-color": H.label, "text-halo-color": H.halo, "text-halo-width": 1.5 } });
 }
 
-const LAYERS = ["trail", "contrails", "contrails-watch", "watch-ring", "selected-ring", "planes", "plane-labels"];
+const LAYERS = ["trail", "contrails", "contrails-watch", "watch-ring", "selected-ring", "plane-hover", "selected-pulse", "planes", "plane-labels"];
 export function setPlaneLayersVisible(on) {
   for (const id of LAYERS) if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
 }

@@ -1,6 +1,7 @@
 import { reducedMotion } from "./core/dom.js";
 import { registerMode, setMode, currentMode } from "./core/modes.js";
 import { map, mapLoaded, padding, openedWithView } from "./map/map.js";
+import { startLively } from "./map/lively.js";
 import { addPlaneLayers, setPlaneLayersVisible } from "./features/planes/layers.js";
 import { BBOX } from "./features/planes/data.js";
 import { wirePlaneMap, renderFlights, renderStatus } from "./features/planes/ui.js";
@@ -24,6 +25,7 @@ mapLoaded.then(() => {
   setNearLayersVisible(currentMode === "planes");
   wirePlaneMap();
   wireRocketMap();
+  startLively();
 });
 
 registerMode("planes", planesMode);

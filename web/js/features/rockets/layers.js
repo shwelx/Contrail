@@ -3,12 +3,15 @@ import { H } from "../../map/style.js";
 
 // White dots with a soft white halo: bigger and rounder than planes, so they never look alike.
 const PAD = "#ffffff";
-const LAYERS = ["rocket-pad-glow", "rocket-pad-ring", "rocket-pad", "rocket-pad-label"];
+const LAYERS = ["rocket-pad-pulse", "rocket-pad-glow", "rocket-pad-ring", "rocket-pad-hover", "rocket-pad", "rocket-pad-label"];
 
 // Call once the base map has loaded; starts hidden unless rockets mode is on.
 export function addRocketLayers(visible) {
   map.addSource("rocket-pads", { type: "geojson", data: empty });
   const size = (base, next, sel) => ["case", ["get", "selected"], sel, ["get", "next"], next, base];
+  // ripples out from the next launch's pad; radius and opacity animated in map/lively.js
+  map.addLayer({ id: "rocket-pad-pulse", type: "circle", source: "rocket-pads", filter: ["==", ["get", "next"], true],
+    paint: { "circle-radius": 10, "circle-color": "transparent", "circle-stroke-color": PAD, "circle-stroke-width": 1, "circle-stroke-opacity": 0 } });
   map.addLayer({ id: "rocket-pad-glow", type: "circle", source: "rocket-pads",
     paint: {
       "circle-color": PAD, "circle-blur": 1, "circle-opacity": 0.22,
@@ -19,6 +22,8 @@ export function addRocketLayers(visible) {
       "circle-color": "transparent", "circle-stroke-color": PAD, "circle-stroke-width": ["case", ["get", "selected"], 1.5, 1], "circle-stroke-opacity": ["case", ["get", "selected"], 1, 0.6],
       "circle-radius": ["interpolate", ["linear"], ["zoom"], 1, 9, 6, 16],
     } });
+  map.addLayer({ id: "rocket-pad-hover", type: "circle", source: "rocket-pads", filter: ["==", ["get", "id"], ""],
+    paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 1, 15, 6, 26], "circle-color": "rgba(255,255,255,0.08)", "circle-stroke-color": PAD, "circle-stroke-width": 1.5 } });
   map.addLayer({ id: "rocket-pad", type: "circle", source: "rocket-pads",
     paint: {
       "circle-color": PAD,
