@@ -11,7 +11,7 @@ import { aircraft, trails, selectedId, setSelectedId, isWatched, requestDraw, dr
 import { area, lastUpdate, realtimeDown, startFromMapView } from "./data.js";
 import { AIRLINES, airlineCode, airlineName, typeName, realCallsign, titleOf, fmtAlt, summary } from "./format.js";
 
-$("legend").innerHTML = [["#e5e7eb", "In the air"], ["#3b9eff", "On your watchlist"], ["#6b7280", "On the ground"]]
+$("legend").innerHTML = [["#bdbdbd", "In the air"], ["#ffffff", "On your watchlist"], ["#5a5a5a", "On the ground"]]
   .map(([fill, label]) => `<span>${airlinerSvg(fill, 18, 0, "#000")}${label}</span>`).join("");
 
 const tip = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 14, className: "plane-tip" });
@@ -76,7 +76,7 @@ export function flightRow(a, meta) {
   const watched = isWatched(a);
   const sub = [airlineName(a), typeName(a), !airlineName(a) && a.origin_country].filter(Boolean).join(" · ") || "Unknown plane";
   return `<li><button class="item${a.icao24 === selectedId ? " selected" : ""}" data-icao="${esc(a.icao24)}">
-    <span class="ico${watched ? " watched" : a.on_ground ? " ground" : ""}">${ICON("#000", a.heading_deg)}</span>
+    <span class="ico${watched ? " watched" : a.on_ground ? " ground" : ""}">${ICON("currentColor", a.heading_deg)}</span>
     <span class="main"><span class="title">${esc(titleOf(a))}</span><span class="sub">${esc(sub)}</span></span>
     <span class="meta num">${meta ?? esc(fmtAlt(a))}</span>
   </button></li>`;

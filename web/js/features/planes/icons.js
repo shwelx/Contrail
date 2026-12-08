@@ -1,9 +1,10 @@
 export const PLANE = {
   outline: "#000",
   schemes: {
-    "plane-air": { light: "#ffffff", dark: "#c9ced6", engine: "#9aa1ab" },
-    "plane-watch": { light: "#a8d4ff", dark: "#1f7fe0", engine: "#155fae" },
-    "plane-ground": { light: "#9ca3af", dark: "#4b5563", engine: "#374151" },
+    // grey in the air, pure white when on your list, dark when parked
+    "plane-air": { light: "#e0e0e0", dark: "#9e9e9e", engine: "#7a7a7a" },
+    "plane-watch": { light: "#ffffff", dark: "#f0f0f0", engine: "#c4c4c4" },
+    "plane-ground": { light: "#6e6e6e", dark: "#474747", engine: "#383838" },
   },
 };
 

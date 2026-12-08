@@ -28,10 +28,13 @@ mapLoaded.then(() => {
 
 registerMode("planes", planesMode);
 registerMode("rockets", rocketsMode);
-// planes starts running as its modules load; switch if rockets was open last time
+// planes starts running as its modules load; switch if the link asks for rockets
+// (app.html?mode=rockets) or rockets was open last time
 const saved = (() => { try { return localStorage.getItem("mode"); } catch { return null; } })();
+const asked = new URLSearchParams(location.search).get("mode");
 setMode("planes");
-if (saved && saved !== "planes") setMode(saved);
+const start = asked || saved;
+if (start && start !== "planes") setMode(start);
 
 renderFlights();
 renderStatus();

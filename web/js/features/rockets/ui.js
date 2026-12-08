@@ -46,7 +46,7 @@ const title = (l) => l.mission || l.name.split(" | ")[1] || l.name;
 
 function row(l, meta) {
   return `<li><button class="item${l.id === selectedId ? " selected" : ""}" data-launch="${esc(l.id)}">
-    <span class="ico rocket">${ROCKET("#000")}</span>
+    <span class="ico rocket">${ROCKET("currentColor")}</span>
     <span class="main"><span class="title">${esc(title(l))}</span><span class="sub">${esc([l.rocket, l.provider].filter(Boolean).join(" · ") || "Rocket unknown")}</span></span>
     <span class="meta">${meta}</span>
   </button></li>`;

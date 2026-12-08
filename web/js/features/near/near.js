@@ -10,8 +10,8 @@ import { flightRow, wireRows } from "../planes/ui.js";
 export function addNearLayers() {
   map.addSource("near", { type: "geojson", data: empty });
 
-  map.addLayer({ id: "near-fill", type: "fill", source: "near", paint: { "fill-color": "#3b9eff", "fill-opacity": 0.08 } });
-  map.addLayer({ id: "near-line", type: "line", source: "near", paint: { "line-color": "#3b9eff", "line-width": 1.5, "line-dasharray": [2, 2] } });
+  map.addLayer({ id: "near-fill", type: "fill", source: "near", paint: { "fill-color": "#ffffff", "fill-opacity": 0.04 } });
+  map.addLayer({ id: "near-line", type: "line", source: "near", paint: { "line-color": "#ffffff", "line-opacity": 0.6, "line-width": 1, "line-dasharray": [3, 3] } });
 }
 export function setNearLayersVisible(on) {
   for (const id of ["near-fill", "near-line"]) if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "visible" : "none");

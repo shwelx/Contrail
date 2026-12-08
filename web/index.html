@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="
+    default-src 'self';
+    script-src 'self' https://esm.sh;
+    style-src 'self' https://fonts.googleapis.com;
+    font-src https://fonts.gstatic.com;
+    img-src 'self' data:;
+    connect-src 'self' https://agkrfxqdfviztqulrsnt.supabase.co https://ll.thespacedevs.com https://esm.sh;
+    object-src 'none';
+    base-uri 'none';
+    form-action 'none'" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta name="description" content="Contrail shows the sky on one map: planes in real time and every rocket launch on Earth." />
+  <title>Contrail · Planes and rockets, live</title>
+  <script src="js/site/redirect.js"></script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ffffff' d='M12 2c.8 0 1.5.7 1.5 1.5V9l7.5 4.5V16l-7.5-2.2V19l2 1.5V22L12 21l-3.5 1v-1.5l2-1.5v-5.2L3 16v-2.5L10.5 9V3.5C10.5 2.7 11.2 2 12 2z'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600&display=swap" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/site.css" />
+</head>
+<body class="site">
+  <header class="nav" id="nav">
+    <a class="wordmark" href="./">Contrail</a>
+    <nav aria-label="Sections">
+      <a href="#planes">Planes</a>
+      <a href="#rockets">Rockets</a>
+      <a href="#how">How it works</a>
+    </nav>
+    <a class="btn nav-cta" href="app.html">Open the map</a>
+  </header>
+
+  <main>
+    <!-- hero: contrails drawn across the screen, headline revealed line by line -->
+    <section class="hero" id="top">
+      <canvas class="sky" id="sky" aria-hidden="true"></canvas>
+      <div class="hero-inner">
+        <p class="eyebrow reveal-load" data-d="d0">Live · Open data</p>
+        <h1 class="headline" aria-label="Every plane. Every launch. Live.">
+          <span class="line"><span>Every plane.</span></span>
+          <span class="line"><span>Every launch.</span></span>
+          <span class="line"><span>Live.</span></span>
+        </h1>
+        <p class="lede reveal-load" data-d="d6">Contrail puts the sky on one map: flights moving in real time, and every rocket launch on Earth, counted down to the second.</p>
+        <div class="ctas reveal-load" data-d="d8">
+          <a class="btn" href="app.html">Open the map</a>
+          <a class="btn secondary" href="app.html?mode=rockets">See launches</a>
+        </div>
+      </div>
+      <a class="scroll-cue" href="#live" aria-label="Scroll down"><span>Scroll</span><i></i></a>
+    </section>
+
+    <!-- live numbers, filled in from the same sources the map uses -->
+    <section class="live-band" id="live" aria-label="Right now">
+      <div class="figure" data-reveal>
+        <b class="num" id="n-air">—</b>
+        <span>Planes in the air around New York right now</span>
+      </div>
+      <div class="figure" data-reveal data-d="d1">
+        <b class="num" id="n-week">—</b>
+        <span>Rocket launches planned for the next 7 days</span>
+      </div>
+      <div class="figure" data-reveal data-d="d2">
+        <b class="num" id="n-next">T− —</b>
+        <span id="n-next-name">Until the next launch</span>
+      </div>
+    </section>
+
+    <!-- planes -->
+    <section class="chapter" id="planes">
+      <p class="kicker" data-reveal>01 — Planes</p>
+      <p class="statement" id="statement">Every plane on the map is a real aircraft, broadcasting where it is, how high it flies and how fast. Contrail picks those signals up and draws them as they move.</p>
+      <div class="features">
+        <article class="feature" data-reveal>
+          <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20"/><path d="M24 10v28M10 24h28"/><circle cx="24" cy="24" r="6"/></svg>
+          <h3>Follow any flight</h3>
+          <p>Tap a plane to see its airline, aircraft type, altitude and speed, with the trail it left behind.</p>
+        </article>
+        <article class="feature" data-reveal data-d="d1">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6l5.5 11.2 12.3 1.8-8.9 8.7 2.1 12.3L24 34.2 13 40l2.1-12.3-8.9-8.7 12.3-1.8z"/></svg>
+          <h3>Keep a watchlist</h3>
+          <p>Save airlines, aircraft types or countries. They stand out on the map, wherever they fly.</p>
+        </article>
+        <article class="feature" data-reveal data-d="d2">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 42s-13-11-13-21a13 13 0 0 1 26 0c0 10-13 21-13 21z"/><circle cx="24" cy="21" r="4.5"/></svg>
+          <h3>See what's overhead</h3>
+          <p>Share your location and get the planes flying near you right now, nearest first.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- rockets: the real next launches with live countdowns -->
+    <section class="chapter" id="rockets">
+      <p class="kicker" data-reveal>02 — Rockets</p>
+      <h2 class="big" data-reveal>The next launches,<br />to the second.</h2>
+      <ol class="launches" id="launches" aria-live="polite">
+        <li class="launch muted">Loading the launch schedule…</li>
+      </ol>
+      <a class="btn secondary" href="app.html?mode=rockets" data-reveal>Track launches on the map</a>
+    </section>
+
+    <!-- how it works -->
+    <section class="chapter" id="how">
+      <p class="kicker" data-reveal>03 — How it works</p>
+      <h2 class="big" data-reveal>Open signals.<br />One map.</h2>
+      <ol class="steps">
+        <li data-reveal>
+          <span class="step-n">01</span>
+          <h3>Planes broadcast</h3>
+          <p>Aircraft send out their position over radio (ADS-B). Volunteers around the world run receivers and share what they hear through open networks.</p>
+        </li>
+        <li data-reveal data-d="d1">
+          <span class="step-n">02</span>
+          <h3>Contrail collects</h3>
+          <p>Every minute Contrail gathers the planes over New York from several networks and merges them. Anywhere else, it fetches the area you open.</p>
+        </li>
+        <li data-reveal data-d="d2">
+          <span class="step-n">03</span>
+          <h3>You watch it move</h3>
+          <p>Positions stream to the map as they arrive. Rocket launches come from Launch Library 2, refreshed every few minutes.</p>
+        </li>
+      </ol>
+    </section>
+
+    <!-- closing call to action -->
+    <section class="finale">
+      <h2 class="giant" data-reveal>Look up.</h2>
+      <a class="btn" href="app.html" data-reveal data-d="d1">Open the map</a>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <a class="wordmark" href="./">Contrail</a>
+    <p>Flight data from <a href="https://adsb.fi">adsb.fi</a> and <a href="https://adsb.lol">adsb.lol</a>. Launches from <a href="https://thespacedevs.com">The Space Devs</a>. Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, <a href="https://openfreemap.org">OpenFreeMap</a>.</p>
+  </footer>
+
+  <script type="module" src="js/site/site.js"></script>
+</body>
+</html>

@@ -1,11 +1,11 @@
 /* rockets mode */
-.ico.rocket { background: var(--hud); }
-.item .meta .st { display: block; font: 600 10px Rajdhani, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--text-3); }
-.item .meta .st.good { color: var(--hud); }
+.ico.rocket { color: #fff; }
+.item .meta .st { display: block; font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--text-3); }
+.item .meta .st.good { color: #fff; }
 .item .meta .st.bad { color: var(--danger); }
-.detail .rocket-title { font-size: 22px; line-height: 1.15; overflow-wrap: anywhere; }
-.t-minus { margin-top: 10px; font: 600 24px/1 var(--mono); letter-spacing: .02em; color: #fff; }
-.rocket-desc { margin: 0 0 14px; color: var(--text-2); font-size: 13px; }
+.detail .rocket-title { font-size: 24px; line-height: 1.15; overflow-wrap: anywhere; }
+.t-minus { margin-top: 14px; font: 300 34px/1 var(--font); letter-spacing: .04em; color: #fff; }
+.rocket-desc { margin: 0 0 16px; color: var(--text-2); font-size: 14px; }
 .detail a.btn { text-decoration: none; }
-.credit { margin: 18px 0 0; }
+.credit { margin: 22px 0 0; }
 .credit a { color: var(--text-2); }
