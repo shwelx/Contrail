@@ -30,6 +30,8 @@ I'm still working on this. Maybe I will add:
 
 - Satellites: live positions of the ISS, Starlink and other satellites from public orbit data, including ground tracks and when they pass overhead.
 - A cleaner mobile layout.
+- Further simplifications for the code.
+- Fix front-end bugs.
 
 ## How it works
 
